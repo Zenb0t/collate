@@ -1,0 +1,211 @@
+#!/usr/bin/env node
+// Builds docs/domain/map.html: one zoomable page of the whole domain, from the index, the area files and the
+// glossary. docs/domain/map.json is optional and holds only what a person or the model decides; everything it
+// leaves out is worked out here. Fails if a link or finding names an id that does not exist.
+// Usage: node map.mjs [--root <repository folder, default .>]
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { args, readJson } from "./lib.mjs";
+
+const { named } = args(process.argv.slice(2));
+const root = typeof named.root === "string" ? named.root : ".";
+const dir = join(root, "docs", "domain");
+const optional = (path, empty) => (existsSync(path) ? readJson(path) : empty);
+const index = optional(join(dir, "index.json"), { things: [], outside: [] });
+const chosen = optional(join(dir, "map.json"), {});
+const SKIP = new Set(["index.json", "map.json"]);
+const problems = [];
+const slug = (text) => String(text).toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/^(\d)/, "r$1") || "r";
+const title = (text) => String(text).replace(/[-_]+/g, " ").replace(/^./, (c) => c.toUpperCase());
+
+/** The area files as the page reads them: every list present, every event with a verb. */
+function readAreas() {
+  const areas = {};
+  for (const name of readdirSync(dir).filter((n) => n.endsWith(".json") && !SKIP.has(n)).sort()) {
+    const area = readJson(join(dir, name));
+    areas[name.replace(/\.json$/, "")] = {
+      area: area.area, commit: area.commit, things: area.things ?? [],
+      events: (area.events ?? []).map((event) => ({
+        ...event, verb: event.verb ?? String(event.id ?? "").split(/[-_\s]+/).pop(), who: event.who ?? "",
+        requires: event.requires ?? [], produces: event.produces ?? [], moves: event.moves ?? [],
+      })),
+      invariants: area.invariants ?? [], crossCutting: area.crossCutting ?? [], questions: area.questions ?? [],
+    };
+  }
+  return areas;
+}
+
+/** GLOSSARY.md as { term: { n, d, q } }: a bold term on its own line, its definition below; terms under "Open" carry a question. */
+function readGlossary() {
+  const path = join(root, "GLOSSARY.md");
+  if (!existsSync(path)) return {};
+  const terms = {};
+  let open = false, current = null;
+  for (const line of readFileSync(path, "utf8").split("\n")) {
+    if (/^#{1,6}\s/.test(line)) { open = /^#{1,6}\s+Open\b/i.test(line); current = null; continue; }
+    const head = /^\*\*(.+?)\*\*:?\s*(.*)$/.exec(line.trim());
+    if (head) { current = { n: head[1], d: head[2] }; terms[head[1].toLowerCase()] = current; continue; }
+    if (!current || !line.trim() || /^_Avoid_/.test(line.trim())) continue;
+    if (open) current.q = `${current.q ?? ""} ${line.trim()}`.trim(); else current.d = `${current.d} ${line.trim()}`.trim();
+  }
+  return terms;
+}
+
+/** One region per area the index or the files name, one for things in no area, one for outside systems. */
+function regionsOf(areas) {
+  const regions = Object.entries(areas).map(([key, area]) => ({ id: slug(key), name: area.area ?? title(key), area: key }));
+  for (const thing of index.things ?? []) {
+    const id = thing.area ? slug(thing.area) : "unplaced";
+    if (!regions.some((region) => region.id === id)) regions.push({ id, name: thing.area ? title(thing.area) : "Not placed" });
+  }
+  if ((index.outside ?? []).length > 0) regions.push({ id: "outside", name: "Outside systems" });
+  return regions;
+}
+
+/** The area that shows a thing two areas describe: the one that owns it fully, else the one the index names. */
+function homesOf(areas) {
+  const home = {};
+  const holders = new Map();
+  for (const [key, area] of Object.entries(areas)) for (const thing of area.things) holders.set(thing.name, [...(holders.get(thing.name) ?? []), { key, thing }]);
+  for (const [name, list] of holders) {
+    if (list.length < 2) continue;
+    const indexed = (index.things ?? []).find((thing) => thing.name === name)?.area;
+    home[name] = (list.find((entry) => entry.thing.owned !== "partly") ?? list.find((entry) => entry.key === indexed) ?? list[0]).key;
+  }
+  return home;
+}
+
+const movesOfThing = (areas, name) => Object.values(areas).flatMap((area) => area.events).flatMap((event) => event.moves.filter((move) => move.thing === name));
+
+/** States in the order a walk from "new" reaches them, and the moves that first reached each. */
+function walk(states, moves) {
+  const order = [], tree = [], seen = new Set(["new"]);
+  for (let queue = ["new"]; queue.length > 0;) {
+    const from = queue.shift();
+    for (const move of moves.filter((m) => m.from === from && !seen.has(m.to))) { seen.add(move.to); order.push(move.to); tree.push(`${from}>${move.to}`); queue.push(move.to); }
+  }
+  for (const state of [...states, ...moves.flatMap((m) => [m.from, m.to])]) if (!seen.has(state)) { seen.add(state); order.push(state); }
+  return { order, tree };
+}
+
+/** Where each state sits when nobody placed it: rows of four, snaking, so neighbours in the walk stay neighbours. */
+function placeStates(states, moves) {
+  const { order } = walk(states, moves);
+  const cells = order.filter((state) => state !== "deleted");
+  const perRow = cells.length <= 5 ? Math.max(cells.length, 1) : 4;
+  const column = Math.max(150, ...cells.map((state) => (state.length * 3.9 + 13) * 2 + 80));
+  const rows = Math.max(1, Math.ceil(cells.length / perRow));
+  const at = { new: [24, 60] };
+  cells.forEach((state, i) => {
+    const row = Math.floor(i / perRow), slot = i % perRow, col = row % 2 === 0 ? slot : perRow - 1 - slot;
+    at[state] = [70 + column * col + column / 2, 60 + 190 * row + (slot % 2 === 1 ? 70 : 0)];
+  });
+  const width = 70 + column * perRow + 60, height = 60 + 190 * (rows - 1) + 70 + 80;
+  at.deleted = [width - 24, height - 30];
+  return [width, height, at];
+}
+
+/** Whether the label of a straight arrow, at its middle, would land on a state other than its two ends. */
+function labelOnState(pair, at) {
+  const [from, to] = pair.split(">");
+  if (from === to) return false;
+  const middle = [(at[from][0] + at[to][0]) / 2, (at[from][1] + at[to][1]) / 2];
+  return Object.entries(at).some(([state, [x, y]]) => state !== from && state !== to && state !== "new" && state !== "deleted"
+    && Math.abs(middle[0] - x) < state.length * 3.9 + 13 + 30 && Math.abs(middle[1] - y) < 15 + 14);
+}
+
+const areas = readAreas();
+const glossary = readGlossary();
+const regions = chosen.regions ?? regionsOf(areas);
+const home = { ...homesOf(areas), ...(chosen.home ?? {}) };
+for (const key of Object.keys(areas)) if (!regions.some((region) => region.area === key)) problems.push(`area ${key} has no region`);
+for (const region of regions) if (region.area && !areas[region.area]) problems.push(`region ${region.id} names area ${region.area}, which has no file`);
+const regionOfThing = (name) => {
+  const described = Object.entries(areas).find(([key, area]) => (home[name] ?? key) === key && area.things.some((thing) => thing.name === name));
+  if (described) return regions.find((region) => region.area === described[0])?.id;
+  const listed = (index.things ?? []).find((thing) => thing.name === name);
+  if (listed) return listed.area ? slug(listed.area) : "unplaced";
+  return (index.outside ?? []).some((system) => system.name === name) ? "outside" : undefined;
+};
+
+// Places and the drawn path: taken from map.json where given, worked out otherwise.
+const places = { ...(chosen.places ?? {}) }, draw = { ...(chosen.draw ?? {}) };
+for (const area of Object.values(areas)) for (const thing of area.things) {
+  const moves = movesOfThing(areas, thing.name), states = thing.states ?? [];
+  const needed = new Set([...states, ...moves.flatMap((m) => [m.from, m.to])]);
+  const given = places[thing.name];
+  if (!given || [...needed].some((state) => !given[2]?.[state])) {
+    if (given) console.log(`note: ${thing.name}: map.json places it but misses a state, so it was laid out again`);
+    places[thing.name] = placeStates(states, moves);
+  }
+  const pairs = new Set(moves.map((m) => `${m.from}>${m.to}`));
+  if (!draw[thing.name] && pairs.size > 12) draw[thing.name] = walk(states, moves).tree;
+  if (!draw[thing.name] && !given) {
+    const clear = [...pairs].filter((pair) => !labelOnState(pair, places[thing.name][2]));
+    if (clear.length < pairs.size) draw[thing.name] = clear;
+  }
+}
+
+// Links between regions: map.json's, else one per pair of regions that the index's links cross.
+const links = chosen.links ?? (() => {
+  const byPair = new Map();
+  for (const thing of index.things ?? []) for (const link of thing.links ?? []) {
+    const from = regionOfThing(thing.name), to = regionOfThing(link.to);
+    if (!from || !to || from === to) continue;
+    const entry = byPair.get(`${from}>${to}`) ?? { from, to, hows: [] };
+    entry.hows.push(`${thing.name} → ${link.to}${link.how ? `: ${link.how}` : ""}`);
+    byPair.set(`${from}>${to}`, entry);
+  }
+  return [...byPair.values()].map(({ from, to, hows }) => ({ from, to, text: hows.length > 1 ? `${hows.length} links` : "meets", why: hows.join(" · "), ids: [] }));
+})();
+
+// Words under each region: the glossary's entries for its things, and the index's names where nothing is described.
+const terms = { ...(chosen.terms ?? {}) };
+for (const region of regions) {
+  if (terms[region.name]) continue;
+  const listed = region.id === "outside" ? (index.outside ?? []).map((system) => ({ name: system.name, states: [], note: system.things?.length ? `Meets ${system.things.join(", ")}.` : "" }))
+    : (index.things ?? []).filter((thing) => regionOfThing(thing.name) === region.id && !(region.area && areas[region.area].things.some((own) => own.name === thing.name)));
+  terms[region.name] = listed.map((thing) => {
+    const known = glossary[thing.name.toLowerCase()];
+    const seen = (thing.states ?? []).length > 0 ? ` States seen so far, unconfirmed: ${thing.states.join(", ")}.` : "";
+    return { n: thing.name, d: `${known?.d ?? thing.note ?? "Named in the index."}${seen}`.trim(), q: known?.q };
+  });
+}
+
+// Every id a link or a finding names must be in the files.
+const ids = new Set();
+for (const [key, area] of Object.entries(areas)) {
+  for (const event of area.events) for (const kind of ["requires", "produces", "moves"]) for (const item of event[kind]) ids.add(`${key}:${item.id}`);
+  for (const item of [...area.invariants, ...area.crossCutting]) ids.add(`${key}:${item.id}`);
+}
+const findings = chosen.findings ?? [];
+for (const link of links) {
+  for (const end of [link.from, link.to]) if (!regions.some((region) => region.id === end)) problems.push(`a link names region ${end}, which does not exist`);
+  for (const id of link.ids ?? []) if (!ids.has(id)) problems.push(`link ${link.from} → ${link.to} names ${id}, which is in no area file`);
+}
+for (const finding of findings) for (const id of finding.ids ?? []) if (!ids.has(id)) problems.push(`finding "${finding.text}" names ${id}, which is in no area file`);
+
+// The grid: map.json's, else as square as it comes, described regions wider.
+const grid = chosen.grid ?? (() => {
+  const columns = Math.max(1, Math.ceil(Math.sqrt(regions.length))), rows = [];
+  for (let i = 0; i < regions.length; i += columns) rows.push([...regions.slice(i, i + columns).map((r) => r.id), ...Array(columns).fill(".")].slice(0, columns));
+  const widths = Array.from({ length: columns }, (_, c) => (rows.some((row) => regions.find((r) => r.id === row[c])?.area) ? 1200 : 760));
+  return { areas: rows.map((row) => `"${row.join(" ")}"`).join(" "), columns: widths.map((w) => `${w}px`).join(" ") };
+})();
+
+if (regions.length === 0) problems.push("nothing to draw: no index.json and no area file");
+if (problems.length > 0) { for (const line of problems) console.error(`problem: ${line}`); process.exit(1); }
+
+const described = regions.filter((region) => region.area).length;
+const data = {
+  headline: chosen.headline ?? `${described} of ${regions.length} regions described`, foot: chosen.foot ?? "",
+  grid, regions, links: links.map((link) => ({ ids: [], why: "", ...link })), findings: findings.map((f) => ({ ids: [], why: "", ...f })),
+  terms, names: chosen.names ?? {}, wide: chosen.wide ?? [], places, draw, home, where: chosen.where ?? {}, areas,
+};
+const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "map-template.html"), "utf8");
+const marker = "const DATA = null;";
+if (template.split(marker).length !== 2) { console.error("problem: the template's data marker is missing or repeated"); process.exit(1); }
+const out = join(dir, "map.html");
+writeFileSync(out, template.replace(marker, () => `const DATA = ${JSON.stringify(data).replace(/<\//g, "<\\/")};`));
+console.log(`${out}: ${regions.length} regions (${described} described), ${links.length} links, ${findings.length} findings, ${Object.keys(places).length} things drawn`);

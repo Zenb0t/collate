@@ -61,9 +61,15 @@ docs/domain/
 
 Commit these with the code. A pull request then shows the domain difference beside the code difference.
 
+## The map
+
+`docs/domain/map.html` shows the whole product on one zoomable page: a block per region, solid where it
+has been described and dashed where it is only named, arrows where regions meet, and each thing's states
+when you zoom in. It is built from the files the skill already keeps and needs nothing written by hand.
+
 ## Tools
 
-`collate/tools/` holds five scripts the skill uses, plain Node with nothing to install:
+`collate/tools/` holds six scripts the skill uses, plain Node with nothing to install:
 
 | Script | Does |
 |---|---|
@@ -71,7 +77,8 @@ Commit these with the code. A pull request then shows the domain difference besi
 | `diff.mjs` | Lists added, reworded and removed ids between two area files |
 | `build.mjs` | Writes the counts and the two pages; fails unless every changed id is in exactly one signal |
 | `chain.mjs` | Checks that each change starts where the last ended and that every thing is in the index with an owner; lists changed files no described area covers |
-| `page-check.mjs` | Opens a page in headless Chromium and taps every signal and diagram label (needs Playwright) |
+| `map.mjs` | Draws `docs/domain/map.html`, a zoomable map of the whole domain, from the index, the area files and the glossary |
+| `page-check.mjs` | Opens a page or the map in headless Chromium and taps everything on it (needs Playwright) |
 
 ## Which model
 

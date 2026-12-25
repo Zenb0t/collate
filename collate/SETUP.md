@@ -96,4 +96,5 @@ Have the **Second reader** check it for one thing only: things, links and outsid
 missing. Show the person the list of things by area, and ask which area to describe first.
 
 Then describe the first area: [DESCRIBE.md](DESCRIBE.md). When an area is described or updated, bring
-its entries in the index up to date, and run `tools/chain.mjs`.
+its entries in the index up to date, run `tools/chain.mjs`, and rebuild the map ([MAP.md](MAP.md)).
+Build the map once now too: with only the index it already shows every region, all of them undescribed.
