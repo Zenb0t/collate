@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Domain diff</title>
+<style>
+  :root {
+    --bg: #fbfaf7; --panel: #ffffff; --ink: #1d1c1a; --muted: #6a675f; --line: #e2dfd6;
+    --added: #1f7a4d; --changed: #8a5a00; --removed: #a3342c; --decide: #a3342c; --decide-bg: #fbeeec;
+    --chip: #efede6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161614; --panel: #1f1f1c; --ink: #eceae3; --muted: #a09c91; --line: #34332e;
+      --added: #6fcf9b; --changed: #e0b25a; --removed: #f08a80; --decide: #f08a80; --decide-bg: #2c1d1b;
+      --chip: #2a2925;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 46rem; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+  h1 { font-size: 1.35rem; line-height: 1.25; margin: 0 0 .25rem; text-wrap: balance; }
+  h2 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
+       margin: 1.75rem 0 .5rem; font-weight: 600; }
+  .sub { color: var(--muted); font-size: .9rem; margin: 0; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
+  button:focus-visible { outline: 2px solid var(--changed); outline-offset: 2px; }
+  .signal { display: block; width: 100%; background: var(--panel); border: 1px solid var(--line);
+            border-radius: .6rem; padding: .7rem .85rem; margin: 0 0 .5rem; }
+  div.signal { cursor: default; }
+  .signal.decide { border-color: var(--decide); background: var(--decide-bg); }
+  .signal .n { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  .signal .row { display: flex; gap: .75rem; justify-content: space-between; align-items: baseline; }
+  .why { color: var(--muted); font-size: .9rem; margin: .2rem 0 0; }
+  .open { margin: -.25rem 0 .75rem; padding: 0 0 0 .75rem; border-left: 2px solid var(--line); }
+  .st { display: block; width: 100%; padding: .55rem 0; border-bottom: 1px solid var(--line); }
+  .st:last-child { border-bottom: 0; }
+  .tag { font-size: .72rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; margin-right: .4rem; }
+  .tag.added { color: var(--added); } .tag.changed { color: var(--changed); } .tag.removed { color: var(--removed); }
+  .tag.correction, .tag.same { color: var(--muted); }
+  .chip { display: inline-block; font-size: .75rem; background: var(--chip); color: var(--muted);
+          border-radius: 1rem; padding: 0 .5rem; margin-right: .3rem; }
+  .chip.disagree, .chip.narrowed { color: var(--removed); }
+  .was { color: var(--muted); font-size: .92rem; margin: .25rem 0 0; }
+  .ev { font-size: .88rem; color: var(--muted); margin: .4rem 0 0; overflow-wrap: anywhere; }
+  .ev code { font: .82rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
+  .ev q { color: var(--ink); }
+  .foot { color: var(--muted); font-size: .9rem; margin-top: 1rem; }
+  figure { margin: 0 0 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; padding: .5rem; }
+  figcaption { font-weight: 600; padding: .25rem .35rem; }
+  svg { display: block; width: 100%; height: auto; }
+  svg text { font: 13px system-ui, sans-serif; fill: var(--ink); }
+  .node { fill: var(--panel); stroke: var(--muted); }
+  .start { fill: var(--muted); }
+  .edge { fill: none; stroke: var(--muted); stroke-width: 1.3; }
+  .edge.added { stroke: var(--added); stroke-width: 2.2; }
+  .edge.removed { stroke: var(--removed); stroke-width: 1.6; stroke-dasharray: 5 4; }
+  .edge.picked { stroke: var(--ink); stroke-width: 3; }
+  .anchor { cursor: pointer; outline: none; }
+  .reach { fill: transparent; cursor: pointer; }
+  .anchor .pill { fill: var(--bg); stroke: var(--line); }
+  .anchor.added .pill, .anchor.partly .pill { stroke: var(--added); }
+  .anchor.partly .verb { fill: var(--added); }
+  .anchor.removed .pill { stroke: var(--removed); }
+  .anchor .verb { font-size: 10.5px; fill: var(--muted); }
+  .anchor.added .verb { fill: var(--added); } .anchor.removed .verb { fill: var(--removed); }
+  .anchor.picked .pill { fill: var(--ink); stroke: var(--ink); }
+  .anchor.picked .verb { fill: var(--bg); }
+  .anchor:focus-visible .pill { stroke: var(--changed); stroke-width: 2; }
+  .pickedhead { font-weight: 600; padding-top: .4rem; }
+  .legend { font-size: .82rem; color: var(--muted); padding: 0 .35rem .25rem; }
+  .legend b.added { color: var(--added); } .legend b.removed { color: var(--removed); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+const DATA = null;
+
+const TAGS = { added: "New", changed: "Changed", removed: "Removed", correction: "Correction", same: "Unchanged" };
+
+const KNOWN = {
+  "stated+observed": "agreed", observed: "code only", stated: "document only",
+  contradicted: "disagree", inferred: "inferred", unknown: "unknown",
+};
+
+/** The word on an arrow: the event's own `verb`, or its id without the thing's name ("invoice-voided" gives "voided"). */
+function verbOf(event, thing) {
+  if (event.verb) return event.verb;
+  const words = String(event.id ?? "").split(/[-_\s]+/).filter(Boolean);
+  const rest = words.filter((word) => word.toLowerCase() !== String(thing ?? "").toLowerCase());
+  return (rest.length > 0 ? rest : words).slice(0, 2).join(" ");
+}
+
+/** Every statement and move of an area file, keyed by id, with the event it sits under. */
+function flatten(area) {
+  const byId = new Map();
+  if (!area) return byId;
+  const put = (item, where, kind, verb) => byId.set(item.id, { item, where, kind, verb });
+  for (const event of area.events ?? []) {
+    for (const kind of ["requires", "produces"]) for (const s of event[kind] ?? []) put(s, event.when, kind);
+    for (const move of event.moves ?? []) put(move, event.when, "move", verbOf(event, move.thing));
+  }
+  for (const s of area.invariants ?? []) put(s, "Always", "invariant");
+  for (const s of area.crossCutting ?? []) put(s, "Across the area", "crossCutting");
+  return byId;
+}
+
+function wording(entry) {
+  const { item, kind } = entry;
+  return kind === "move" ? `${item.thing}: ${item.from} → ${item.to}` : item.text;
+}
+
+/** How one id differs between the two files: added, changed, removed, or null when it reads the same. */
+function difference(before, after, id) {
+  const was = before.get(id), now = after.get(id);
+  if (now && !was) return "added";
+  if (was && !now) return "removed";
+  if (!was || !now) return null;
+  return wording(was) !== wording(now) || was.item.status !== now.item.status ? "changed" : null;
+}
+
+/** The Second reader's verdict on one statement, and whether the writer rewrote it afterwards. */
+function verdictOf(check, id) {
+  const given = [...(check?.statements ?? []), ...(check?.stale ?? []).map((v) => ({ ...v, verdict: "false", stale: true }))];
+  const reread = (check?.reread ?? []).find((v) => v.id === id) ?? null;
+  const found = given.find((v) => v.id === id) ?? (reread ? { id, verdict: "true" } : null);
+  if (!found) return null;
+  return { ...found, fixed: (check?.fixed ?? []).includes(id), reread };
+}
+
+function el(tag, attrs = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) {
+    if (key === "onclick") node.addEventListener("click", value);
+    else if (value !== null && value !== undefined) node.setAttribute(key, value);
+  }
+  for (const child of children.flat()) if (child !== null && child !== undefined) node.append(child);
+  return node;
+}
+
+function evidence(entry, verdict) {
+  const { item } = entry;
+  const lines = [];
+  if (item.code) lines.push(el("div", {}, el("code", {}, `${item.code.file}:${item.code.lines ?? ""}`), item.code.says ? ` — ${item.code.says}` : ""));
+  if (item.document) lines.push(el("div", {}, `${item.document.file}${item.document.where ? `, ${item.document.where}` : ""}: `, el("q", {}, item.document.quote ?? "")));
+  if (item.note) lines.push(el("div", {}, `Note: ${item.note}`));
+  if (verdict?.verdict === "false") {
+    const reason = verdict.path ?? verdict.note ?? "too broad";
+    const found = verdict.stale ? "no longer true" : "too broad";
+    lines.push(el("div", {}, verdict.fixed ? `Second reader found it ${found} (${reason}); rewritten since${verdict.reread ? "" : ", not re-read"}.` : `Second reader: ${reason}`));
+  }
+  if (verdict?.reread) lines.push(el("div", {}, verdict.reread.verdict === "false" ? `Re-read after fixing: too broad (${verdict.reread.path ?? ""}); narrowed again.` : "Re-read after fixing: holds."));
+  if (lines.length === 0) lines.push(el("div", {}, "No evidence recorded."));
+  return el("div", { class: "ev" }, lines);
+}
+
+function statementRow(id, before, after, check, corrections = []) {
+  const kind = corrections.includes(id) ? "correction" : difference(before, after, id) ?? "same";
+  const entry = after.get(id) ?? before.get(id);
+  if (!entry) return el("div", { class: "st" }, `${id}: not in either file`);
+  const verdict = verdictOf(check, id);
+  const row = el("button", { class: "st", "aria-expanded": "false" });
+  const known = KNOWN[entry.item.status] ?? entry.item.status ?? "";
+  row.append(
+    el("span", { class: `tag ${kind}` }, TAGS[kind]),
+    el("span", { class: `chip ${known === "disagree" ? "disagree" : ""}` }, known),
+  );
+  if (entry.item.suspect) row.append(el("span", { class: "chip disagree" }, "looks unintended"));
+  if (verdict?.verdict === "false") row.append(el("span", { class: "chip narrowed" }, verdict.fixed ? (verdict.stale ? "rewritten" : "narrowed") : (verdict.stale ? "no longer true" : "too broad")));
+  if (verdict?.reread?.verdict === "false") row.append(el("span", { class: "chip narrowed" }, "narrowed again"));
+  row.append(el("div", {}, wording(entry)));
+  if (kind === "changed" && before.get(id) && wording(before.get(id)) !== wording(entry)) {
+    row.append(el("div", { class: "was" }, `Was: ${wording(before.get(id))}`));
+  }
+  const detail = evidence(entry, verdict);
+  detail.hidden = true;
+  row.append(detail);
+  row.addEventListener("click", () => {
+    detail.hidden = !detail.hidden;
+    row.setAttribute("aria-expanded", String(!detail.hidden));
+  });
+  return row;
+}
+
+function signalBlock(signal, isDecision, before, after, check, corrections) {
+  const ids = signal.ids ?? [];
+  if (ids.length === 0) {
+    return [el("div", { class: `signal ${isDecision ? "decide" : ""}` }, el("div", {}, signal.text),
+      signal.why ? el("div", { class: "why" }, signal.why) : null)];
+  }
+  const body = el("div", { class: "open" }, ids.map((id) => statementRow(id, before, after, check, corrections)));
+  body.hidden = true;
+  const head = el("button", { class: `signal ${isDecision ? "decide" : ""}`, "aria-expanded": "false" },
+    el("div", { class: "row" }, el("span", {}, signal.text), el("span", { class: "n" }, `${ids.length} ›`)),
+    signal.why ? el("div", { class: "why" }, signal.why) : null,
+    signal.link ? el("div", { class: "why" }, signal.link) : null,
+  );
+  head.addEventListener("click", () => {
+    body.hidden = !body.hidden;
+    head.setAttribute("aria-expanded", String(!body.hidden));
+  });
+  return [head, body];
+}
+
+/** The moves of one thing across both files, each marked added, removed or unchanged. */
+function movesOf(thing, before, after) {
+  const moves = [];
+  const seen = new Set();
+  for (const [source, mark] of [[after, null], [before, "removed"]]) {
+    for (const [id, entry] of source) {
+      if (entry.kind !== "move" || entry.item.thing !== thing || seen.has(id)) continue;
+      if (mark === "removed" && after.has(id)) continue;
+      seen.add(id);
+      moves.push({ id, from: entry.item.from, to: entry.item.to, verb: entry.verb ?? "", mark: mark ?? (before.size > 0 && !before.has(id) ? "added" : "same") });
+    }
+  }
+  return moves;
+}
+
+const SVG = "http://www.w3.org/2000/svg";
+function svg(tag, attrs = {}, text) {
+  const node = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** One arrow per pair of states: the moves several events make between the same two states are drawn once. */
+function arrowsOf(moves) {
+  const byPair = new Map();
+  for (const move of moves) {
+    const key = `${move.from}\u0000${move.to}`;
+    if (!byPair.has(key)) byPair.set(key, { from: move.from, to: move.to, ids: [], verbs: [], marks: new Set() });
+    const arrow = byPair.get(key);
+    arrow.ids.push(move.id);
+    arrow.marks.add(move.mark);
+    if (move.verb && !arrow.verbs.includes(move.verb)) arrow.verbs.push(move.verb);
+  }
+  return [...byPair.values()].map((arrow) => ({
+    from: arrow.from, to: arrow.to, ids: arrow.ids,
+    mark: arrow.marks.size === 1 ? [...arrow.marks][0] : "same",
+    partly: arrow.marks.size > 1 && arrow.marks.has("added"),
+    verb: arrow.verbs.length > 1 ? `${arrow.verbs[0]} +${arrow.verbs.length - 1}` : arrow.verbs[0] ?? "",
+    verbs: arrow.verbs,
+  }));
+}
+
+const START = "new";
+const HALF_HEIGHT = 14;
+const halfWidth = (name) => (name === START ? 7 : Math.max(28, name.length * 3.8 + 8));
+
+/** Where the line from a state's centre towards `target` leaves the state's outline, plus a small gap. */
+function edgeOfState(centre, name, target) {
+  const dx = target.x - centre.x, dy = target.y - centre.y;
+  if (dx === 0 && dy === 0) return centre;
+  const w = halfWidth(name) + 3, h = (name === START ? 7 : HALF_HEIGHT) + 3;
+  const t = Math.min(w / Math.abs(dx || 1e-9), h / Math.abs(dy || 1e-9));
+  return { x: centre.x + dx * t, y: centre.y + dy * t };
+}
+
+/** States on a ring, moves as curved arrows: plain enough to read for a dozen states, and needs no library. */
+function diagram(thing, allMoves, onPick) {
+  const moves = arrowsOf(allMoves);
+  const names = [...new Set(moves.flatMap((m) => [m.from, m.to]))];
+  const width = 420, height = 420, cx = width / 2, cy = height / 2;
+  const rx = names.length < 3 ? 110 : 160, ry = names.length < 3 ? 70 : 170;
+  const at = new Map(names.map((name, i) => {
+    const angle = (2 * Math.PI * i) / names.length - Math.PI / 2;
+    return [name, { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) }];
+  }));
+  const key = thing.replace(/\W/g, "");
+  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `States of ${thing}` });
+  const defs = svg("defs");
+  for (const mark of ["same", "added", "removed"]) {
+    const marker = svg("marker", { id: `tip-${mark}-${key}`, viewBox: "0 0 10 10", refX: 9, refY: 5,
+      markerWidth: 9, markerHeight: 9, markerUnits: "userSpaceOnUse", orient: "auto-start-reverse" });
+    marker.append(svg("path", { d: "M0 0 L10 5 L0 10 z", fill: `var(--${mark === "same" ? "muted" : mark})` }));
+    defs.append(marker);
+  }
+  root.append(defs);
+  const anchors = [];
+  for (const move of moves) {
+    const a = at.get(move.from), b = at.get(move.to);
+    let d, middle;
+    if (move.from === move.to) {
+      const w = halfWidth(move.from) - 6;
+      d = `M${a.x - w} ${a.y - HALF_HEIGHT - 3} C ${a.x - w} ${a.y - 55}, ${a.x + w} ${a.y - 55}, ${a.x + w} ${a.y - HALF_HEIGHT - 3}`;
+      middle = { x: a.x, y: a.y - 46 };
+    } else {
+      const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy);
+      const bend = 26;
+      const control = { x: (a.x + b.x) / 2 - (dy / length) * bend, y: (a.y + b.y) / 2 + (dx / length) * bend };
+      const start = edgeOfState(a, move.from, control), end = edgeOfState(b, move.to, control);
+      d = `M${start.x} ${start.y} Q ${control.x} ${control.y} ${end.x} ${end.y}`;
+      // A third of the way along, not halfway: halfway, the labels of crossing arrows pile up in the middle of the ring.
+      const t = 0.34, u = 1 - t;
+      middle = { x: u * u * start.x + 2 * u * t * control.x + t * t * end.x, y: u * u * start.y + 2 * u * t * control.y + t * t * end.y };
+    }
+    const edge = svg("path", { d, class: `edge ${move.mark}`, "marker-end": `url(#tip-${move.mark}-${key})` });
+    root.append(edge);
+    anchors.push({ move, middle, edge });
+  }
+  const select = (chosen) => {
+    for (const { edge, anchor } of anchors) {
+      edge.classList.toggle("picked", edge === chosen.edge);
+      anchor.classList.toggle("picked", anchor === chosen.anchor);
+      anchor.setAttribute("aria-pressed", String(anchor === chosen.anchor));
+    }
+    onPick(chosen.move);
+  };
+  for (const [name, point] of at) {
+    if (name === START) { root.append(svg("circle", { cx: point.x, cy: point.y, r: 7, class: "start" })); continue; }
+    const w = halfWidth(name);
+    root.append(svg("rect", { x: point.x - w, y: point.y - HALF_HEIGHT, width: w * 2, height: HALF_HEIGHT * 2, rx: HALF_HEIGHT, class: "node" }));
+    root.append(svg("text", { x: point.x, y: point.y + 4.5, "text-anchor": "middle" }, name));
+  }
+  // Labels that would overlap are pushed apart, downwards or upwards, whichever is away from the other.
+  const reach = (move) => Math.max(18, (move.verb || "·").length * 3.1 + 7);
+  for (let i = 0; i < anchors.length; i++) {
+    for (let j = 0; j < i; j++) {
+      const one = anchors[i].middle, other = anchors[j].middle;
+      const tooClose = Math.abs(one.x - other.x) < reach(anchors[i].move) + reach(anchors[j].move) && Math.abs(one.y - other.y) < 20;
+      if (tooClose) one.y = other.y + (one.y >= other.y ? 30 : -30);
+    }
+  }
+  // Every tap area goes down before any label, so a label is never under a neighbour's tap area.
+  for (const entry of anchors) {
+    const { move, middle } = entry;
+    const w = Math.max(22, (move.verb || "·").length * 3.1 + 7);
+    const area = svg("rect", { x: middle.x - w, y: middle.y - 15, width: w * 2, height: 30, class: "reach" });
+    area.addEventListener("click", () => select(entry));
+    root.append(area);
+  }
+  // The anchors go on last so they sit above the states and are never covered: each is the tap target of its arrow.
+  for (const entry of anchors) {
+    const { move, middle } = entry;
+    const label = move.verb || "·";
+    const w = Math.max(18, label.length * 3.1 + 7);
+    const anchor = svg("g", { class: `anchor ${move.mark} ${move.partly ? "partly" : ""}`, role: "button", tabindex: 0, "aria-pressed": "false",
+      "aria-label": `${move.from} to ${move.to}: ${label}` });
+    anchor.append(svg("rect", { x: middle.x - w, y: middle.y - 9, width: w * 2, height: 18, rx: 9, class: "pill" }));
+    anchor.append(svg("text", { x: middle.x, y: middle.y + 3.5, "text-anchor": "middle", class: "verb" }, label));
+    entry.anchor = anchor;
+    anchor.addEventListener("click", () => select(entry));
+    anchor.addEventListener("keydown", (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(entry); } });
+    root.append(anchor);
+  }
+  return root;
+}
+
+function render(data) {
+  const app = document.getElementById("app");
+  if (!data) { app.append(el("p", {}, "No data yet: fill in DATA as PAGE.md says.")); return; }
+  const { change, before: beforeFile, after: afterFile } = data;
+  const before = flatten(beforeFile), after = flatten(afterFile);
+  const check = change.check ?? {};
+  const corrections = change.corrections ?? [];
+  document.title = `${change.area}: ${change.title ?? change.to}`;
+  app.append(el("h1", {}, `${change.area}: ${change.title ?? change.to}`));
+  app.append(el("p", { class: "sub" }, beforeFile ? `${change.from} → ${change.to}` : `as of ${change.to}`));
+
+  const decide = change.decide ?? [], changed = change.changed ?? [];
+  if (decide.length > 0) {
+    app.append(el("h2", {}, `Needs a decision (${decide.length})`));
+    for (const signal of decide) app.append(...signalBlock(signal, true, before, after, check, corrections));
+  }
+  app.append(el("h2", {}, changed.length > 0 ? `What changed (${changed.length})` : "What changed"));
+  if (changed.length === 0) app.append(el("p", {}, `No change to what ${change.area} does.`));
+  for (const signal of changed) app.append(...signalBlock(signal, false, before, after, check, corrections));
+
+  const things = (afterFile?.things ?? []).filter((thing) => (thing.states ?? []).length > 0);
+  const drawn = things.map((thing) => ({ thing, moves: movesOf(thing.name, before, after) }))
+    .filter(({ moves }) => moves.length > 0 && (before.size === 0 || moves.some((m) => m.mark !== "same")));
+  if (drawn.length > 0) app.append(el("h2", {}, "States"));
+  for (const { thing, moves } of drawn) {
+    const picked = el("div", { class: "open" });
+    picked.hidden = true;
+    const figure = el("figure", {}, el("figcaption", {}, thing.name));
+    figure.append(diagram(thing.name, moves, (move) => {
+      const heading = el("div", { class: "pickedhead" }, `${move.from === START ? "created" : move.from} → ${move.to}`, move.verbs.length > 0 ? ` · ${move.verbs.join(", ")}` : "");
+      picked.replaceChildren(heading, ...move.ids.map((id) => statementRow(id, before, after, check, corrections)));
+      picked.hidden = false;
+      if (move.ids.length === 1) picked.querySelector("button")?.click();
+    }));
+    figure.append(el("div", { class: "legend" }, el("b", { class: "added" }, "green"), " new · ", el("b", { class: "removed" }, "dashed"), " removed · dot: created · +n: more than one event · tap a label"));
+    app.append(figure, picked);
+  }
+
+  const c = change.counts ?? {};
+  const stated = (check.changes ?? []).filter((x) => x.verdict === "stated").length;
+  const total = (check.changes ?? []).length;
+  const parts = [];
+  if (c.added !== undefined) parts.push(`${c.added} added, ${c.reworded ?? 0} changed, ${c.removed ?? 0} removed, ${c.untouched ?? 0} untouched`);
+  if (c.disagree !== undefined) parts.push(`documents and code: ${c.nowAgree ?? 0} now agree, ${c.disagree} still disagree`);
+  if (total > 0) parts.push(total - stated > 0 ? `second reader found ${total - stated} ${total - stated === 1 ? "change" : "changes"} the update had missed or half-stated, written since` : "second reader found no change the update had missed");
+  const narrowedAgain = (check.reread ?? []).filter((x) => x.verdict === "false").length;
+  if ((check.fixed ?? []).length > 0) parts.push(`${check.fixed.length} fixed after the check, ${check.reread ? `re-read: ${narrowedAgain} narrowed again` : "not re-read"}`);
+  if (corrections.length > 0) parts.push(`${corrections.length} ${corrections.length === 1 ? "correction" : "corrections"} to the description`);
+  if (c.suspect) parts.push(`${c.suspect} look unintended`);
+  parts.push("read from code, not run");
+  app.append(el("p", { class: "foot" }, parts.join(" · ")));
+  if (change.closing) app.append(el("p", { class: "foot" }, change.closing));
+  app.append(el("p", { class: "foot" }, "Some real changes are still missed and some statements say more than the code does. This directs attention; it is not a gate."));
+}
+
+render(DATA);
+</script>
+</body>
+</html>
