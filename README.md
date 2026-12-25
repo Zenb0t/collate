@@ -44,7 +44,8 @@ To see what happened to an area while you were away:
 3. Ask for each in turn. One merge at a time finds more than one large step: small unrelated changes
    get lost in a large difference.
 
-If there are too many merges, group them by week, and expect to miss more.
+If there are too many merges, group them by week, and expect to miss more. A large open pull request
+can be taken as one change; the description is then true of that branch, not of what is live.
 
 ## What it writes
 
@@ -59,6 +60,17 @@ docs/domain/
 ```
 
 Commit these with the code. A pull request then shows the domain difference beside the code difference.
+
+## Tools
+
+`collate/tools/` holds four scripts the skill uses, plain Node with nothing to install:
+
+| Script | Does |
+|---|---|
+| `lint.mjs` | Checks an area file's format, that cited line ranges exist and that quotations are in their files |
+| `diff.mjs` | Lists added, reworded and removed ids between two area files |
+| `build.mjs` | Writes the counts and the two pages; fails unless every changed id is in exactly one signal |
+| `page-check.mjs` | Opens a page in headless Chromium and taps every signal and diagram label (needs Playwright) |
 
 ## Which model
 
@@ -83,6 +95,8 @@ of changes:
 - Almost everything is read from the code and not run. One finding was reproduced by running the code
   (a framework setting that made two operations refuse every call); one was confirmed when the next
   merge fixed it.
+- A first description needs the check as much as an update does: expect the second reader to find a
+  good share of its statements too broad and some moves missing.
 - Whether the signals help a person decide faster has not been measured.
 
 It directs your attention. It is not a gate: do not treat an empty signal list as proof that nothing

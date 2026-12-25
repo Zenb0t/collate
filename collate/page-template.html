@@ -10,12 +10,18 @@
     --added: #1f7a4d; --changed: #8a5a00; --removed: #a3342c; --decide: #a3342c; --decide-bg: #fbeeec;
     --chip: #efede6;
   }
+  /* Dark when the system asks for it, unless the viewer set data-theme on the root; data-theme wins either way. */
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
       --bg: #161614; --panel: #1f1f1c; --ink: #eceae3; --muted: #a09c91; --line: #34332e;
       --added: #6fcf9b; --changed: #e0b25a; --removed: #f08a80; --decide: #f08a80; --decide-bg: #2c1d1b;
       --chip: #2a2925;
     }
+  }
+  :root[data-theme="dark"] {
+    --bg: #161614; --panel: #1f1f1c; --ink: #eceae3; --muted: #a09c91; --line: #34332e;
+    --added: #6fcf9b; --changed: #e0b25a; --removed: #f08a80; --decide: #f08a80; --decide-bg: #2c1d1b;
+    --chip: #2a2925;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
@@ -83,7 +89,7 @@ const TAGS = { added: "New", changed: "Changed", removed: "Removed", correction:
 
 const KNOWN = {
   "stated+observed": "agreed", observed: "code only", stated: "document only",
-  contradicted: "disagree", inferred: "inferred", unknown: "unknown",
+  contradicted: "disagree", inferred: "inferred", unknown: "unknown", unreached: "not in use",
 };
 
 /** The word on an arrow: the event's own `verb`, or its id without the thing's name ("invoice-voided" gives "voided"). */
@@ -144,8 +150,16 @@ function el(tag, attrs = {}, ...children) {
 function evidence(entry, verdict) {
   const { item } = entry;
   const lines = [];
-  if (item.code) lines.push(el("div", {}, el("code", {}, `${item.code.file}:${item.code.lines ?? ""}`), item.code.says ? ` — ${item.code.says}` : ""));
-  if (item.document) lines.push(el("div", {}, `${item.document.file}${item.document.where ? `, ${item.document.where}` : ""}: `, el("q", {}, item.document.quote ?? "")));
+  // `code` and `document` are one place or a list of places; a place that is a search says where it looked.
+  for (const place of [item.code ?? []].flat()) {
+    const where = place.looked ? `looked in ${place.looked.join(", ")}` : `${place.file}:${place.lines ?? ""}`;
+    lines.push(el("div", {}, el("code", {}, where), place.says ? ` — ${place.says}` : ""));
+  }
+  for (const source of [item.document ?? []].flat()) {
+    const marks = [source.read ? `read ${source.read}` : null, source.private ? "not open to all" : null].filter(Boolean).join(", ");
+    lines.push(el("div", {}, `${source.file}${source.where ? `, ${source.where}` : ""}${marks ? ` (${marks})` : ""}: `, el("q", {}, source.quote ?? "")));
+  }
+  if (item.leans) lines.push(el("div", {}, `Looks right: the ${item.leans}.`));
   if (item.note) lines.push(el("div", {}, `Note: ${item.note}`));
   if (verdict?.verdict === "false") {
     const reason = verdict.path ?? verdict.note ?? "too broad";
@@ -186,7 +200,7 @@ function statementRow(id, before, after, check, corrections = []) {
 }
 
 function signalBlock(signal, isDecision, before, after, check, corrections) {
-  const ids = signal.ids ?? [];
+  const ids = [...(signal.ids ?? []), ...(signal.see ?? [])];
   if (ids.length === 0) {
     return [el("div", { class: `signal ${isDecision ? "decide" : ""}` }, el("div", {}, signal.text),
       signal.why ? el("div", { class: "why" }, signal.why) : null)];
@@ -272,7 +286,11 @@ function diagram(thing, allMoves, onPick) {
     return [name, { x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle) }];
   }));
   const key = thing.replace(/\W/g, "");
-  const root = svg("svg", { viewBox: `0 0 ${width} ${height}`, role: "img", "aria-label": `States of ${thing}` });
+  // The view is widened by whatever the longest state name sticks out, so no name is clipped at an edge.
+  const reachOf = (name) => (name === START ? 7 : Math.max(28, name.length * 3.8 + 8)) + 4;
+  const left = Math.min(0, ...names.map((name) => at.get(name).x - reachOf(name)));
+  const right = Math.max(width, ...names.map((name) => at.get(name).x + reachOf(name)));
+  const root = svg("svg", { viewBox: `${left} 0 ${right - left} ${height}`, role: "img", "aria-label": `States of ${thing}` });
   const defs = svg("defs");
   for (const mark of ["same", "added", "removed"]) {
     const marker = svg("marker", { id: `tip-${mark}-${key}`, viewBox: "0 0 10 10", refX: 9, refY: 5,

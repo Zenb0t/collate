@@ -43,7 +43,11 @@ Nothing has been selected for you. In this order:
 - **Standing**: when a document now states what was code only, or stops stating it, change the status.
 - **Corrections**: the update will show you things the file had wrong or lacked that were already so at
   FROM. Fix them, and list their ids as `corrections` in the change file (SIGNALS.md), so they are not
-  read as changes. A new statement that is part old behaviour, part new, is a change.
+  read as changes. A new statement that is part old behaviour, part new, is a change. Old behaviour
+  that the change did not touch but has left inconsistent with the new is a correction plus a
+  `suspect` statement saying what no longer fits.
+- **Ids**: a statement that moves to another event keeps its id. An id is never given a new meaning:
+  remove the old statement and add a new one.
 - **Scope**: a change elsewhere that alters what can happen to the area's things is a change to the area,
   even when none of the area's own code moved.
 - Keep `moves` complete, keep `questions` true, set `commit` to TO. Edit so untouched statements stay
@@ -60,4 +64,23 @@ written down?" Go through the changed files again one by one and name, for each,
 covers it or the reason it needs none. Large changes lose their small unrelated parts on the first pass.
 
 Done when every changed file under steps 1 and 2, and every one found under step 3, is accounted for;
-what you did not open goes in the change file as `notRead`, one line. Then: [CHECK.md](CHECK.md).
+what you did not open goes in the change file as `notRead`, one line. Run `tools/lint.mjs` on the file
+and `tools/diff.mjs` on the two files to see what you changed. Then: [CHECK.md](CHECK.md).
+
+## A range or an open pull request
+
+One merge at a time is the rule because a large difference hides its small parts. When the change is
+a range, or a pull request of many commits:
+
+- **Split where you can.** A range of merges is taken merge by merge, oldest first, each with its own
+  change file. With more than about ten, group them by what they are about, a week at most to a group.
+- **A pull request is one change** when it was written as one. Past about forty changed files that bear
+  on the area, take it in parts along its own commits or along the area's things, updating the file
+  after each part and checking once at the end. Tell the **Second reader** it is a range, so it works
+  through the changed files in the same parts.
+- **Group the signals more widely**, to the same limits, and set the change file's `closing` to say what
+  was taken together: "a range of 14 merges" or "an open pull request of 72 commits".
+- **An open pull request is not the product.** The file is then true of a branch. Keep it on that
+  branch, set `"branch": "<name>"` in the area's file and the change file, and say in the closing line
+  that it describes the branch as of `<to>`, not what is live. If the branch changes, update again
+  from its new head.

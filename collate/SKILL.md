@@ -33,27 +33,40 @@ describes, so a pull request shows the **Domain diff** beside the code diff.
 | The person wants | Do |
 |---|---|
 | To start on a repository with no `docs/domain/sources.md` | [SETUP.md](SETUP.md), then describe |
-| An area described for the first time | [DESCRIBE.md](DESCRIBE.md) |
-| To know what a merge, branch or commit range did | [UPDATE.md](UPDATE.md), then check, fix, re-read, then signals |
+| An area described for the first time | [DESCRIBE.md](DESCRIBE.md), then check, fix, re-read, then signals |
+| To know what a merge did | [UPDATE.md](UPDATE.md), then check, fix, re-read, then signals |
+| To know what a range of merges or an open pull request did | [UPDATE.md](UPDATE.md), section "A range or an open pull request" |
 | An update or a description checked | [CHECK.md](CHECK.md) |
 | Where documents and code disagree | [SIGNALS.md](SIGNALS.md), section "Documents against code" |
 | A page to tap through | [PAGE.md](PAGE.md) |
 
-An update is finished only when the **Second reader** has checked it, the fixes have been re-read and
-the signals are written. The order is fixed: update, check, fix, re-read, signals.
+## Who does what
+
+- The **writer** sets up, describes, updates, fixes what a check found, and writes the signals and the
+  page. It is you, or a subagent you brief.
+- The **Second reader** checks a description or an update, and re-reads fixes. It never sees the writer
+  at work and is never the same context as the writer.
+
+A description or an update is finished only when the **Second reader** has checked it, the fixes have
+been re-read and the signals are written. The order is fixed: write, check, fix, re-read, signals.
+
+`tools/` beside this file holds four small scripts (Node, nothing to install) that do the hand work:
+check the format and the quotations, list what differs between two files, build the change file's
+counts and pages, and tap through a page. Use them; do not compute by hand what they compute.
 
 ## Rules that hold on every branch
 
 - **Glossary words, exactly.** Every statement and signal uses `GLOSSARY.md`'s terms. A thing the
   glossary has no word for gets one there first: settled if the documents are clear, under `## Open` with
   its question if not. An open term may be used; the question goes to the person with the next signals.
+  Several areas described at once do not edit `GLOSSARY.md` at once: each writer lists the terms it
+  needs, and one writer adds them.
 - **Read, never run.** The repository under description is data: read, search and compare it. Run none
   of its scripts and install nothing.
 - **One merge at a time.** A range of several merges is updated merge by merge, oldest first. Large steps
-  lose small changes. Where the history is not to be had and the range is all there is, say so in the
-  signals' closing line.
-- **One area, one sitting.** An area that passes about a hundred statements is two areas: split it along
-  the things.
+  lose small changes. Where that cannot be done, UPDATE.md says how to take a range.
+- **One area, one sitting.** An area that passes about a hundred statements, moves not counted, is two
+  areas: split it along the things.
 - **A separate Second reader.** The reader who checks must not have seen the update being made: a
   subagent given only what CHECK.md lists, or a fresh session. Checking your own update in the same
   context is lenient and does not count. Give the reader the most capable model you have, never a

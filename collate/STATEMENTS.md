@@ -44,22 +44,34 @@ A statement:
 | `inferred` | follows from the statements in `follows`, or from a default of the framework named in `note` | inferred |
 | `unknown` | could not tell; `note` says what would settle it | unknown |
 
+| `unreached` | the code is there, but nothing runs, calls or schedules it; `note` says what was searched | not in use |
+
 `"suspect": true` marks a statement of behaviour that looks unintended. It keeps its status (usually
 `observed`), and its `note` gives the domain steps that produce it and the guards looked for. A move takes
 the same `status` values as a statement.
 
 ## Rules
 
-- Ids `S1…` and `M1…` are unique in the file and never reused, so a statement keeps its id for life.
-- `code` cites the function or rule that **decides** the behaviour, one place, not a caller, a type or a
-  test. Where two or three places decide it together, cite the narrowest and name the others in `note`.
-  Where the behaviour is a missing guard, cite the write or query that lacks it. `document.quote` is
-  copied exactly.
+- Ids `S1…` and `M1…` are unique in the file and never reused, so a statement keeps its id for life. A
+  statement that moves to another event keeps its id. A statement whose meaning is replaced is removed
+  and a new one added: an old id never carries a new meaning.
+- `code` cites the function or rule that **decides** the behaviour, not a caller, a type or a test.
+  Usually one place. Where a rule is split, as between client and server, `code` is a list of places,
+  each `{ file, lines, says }`. Where the behaviour is a missing guard, cite the write or query that
+  lacks it. Where the behaviour is that nothing is there at all, cite the search:
+  `{ "looked": ["<folder or file>", …], "says": "not found" }`.
+- `document.quote` is copied exactly. Where two documents disagree with each other, `document` is a
+  list and the statement is `contradicted`. A source with no commit (a web page, a wiki, a ticket) adds
+  `"read": "<date>"`; one the repository's other readers cannot open adds `"private": true`. A quote
+  from either cannot be checked by script, and `tools/lint.mjs` says so instead of failing.
+- A `contradicted` statement may say which side looks right: `"leans": "code" | "document"`, with the
+  reason in `note`. Leave it out when you cannot tell. The person decides either way.
 - `moves` is complete for each thing in `things`: every change of state a path through the code can
   make, one entry per from→to pair under each event that makes it, `from: "new"` on creation, `to:
   "deleted"` when the record is removed. A move no path can reach is left out, and a statement says why.
-- States are spelled as the code spells them. Where the code keeps no status but flags or dates, name
-  the states in plain words and say in the thing's `meaning` what each is read from. Two independent
+- States are spelled as the code spells them, also where the glossary has a friendlier word: the
+  glossary entry gives the code's spelling. Where the code keeps no status but flags or dates, name the
+  states in plain words and say in the thing's `meaning` what each is read from. Two independent
   dimensions (active or not, public or private) are two things.
 - A thing the area only touches gets the moves the area's events make, no more.
 - A statement says a rule only as widely as the code applies it. Where several paths do the same job

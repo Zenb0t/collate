@@ -4,16 +4,20 @@
 shows the signals, then on a tap the statements behind one, then the evidence behind a statement, with
 a diagram of each thing's states where a tap on an arrow opens that move.
 
-To make one:
+To make one, from the repository's root:
 
-1. Copy `page-template.html` to `docs/domain/changes/<to>-<area>.html`.
-2. Replace the line `const DATA = null;` with `const DATA = <json>;` where the JSON is
-   `{ "change": <the change file>, "before": <the area's file at FROM, or null for a first description>, "after": <the area's file at TO> }`.
-   Escape `</` as `<\/` inside the JSON.
-3. Open it in a browser and check that every signal with `ids` opens to at least one statement and each
-   label on a diagram can be tapped. With no browser, run the page's script against a stub document and
-   say the page was not seen.
+```
+node .claude/skills/collate/tools/build.mjs docs/domain/changes/<to>-<area>.json --before <the area's file at FROM> --after docs/domain/<area>.json
+node .claude/skills/collate/tools/page-check.mjs docs/domain/changes/<to>-<area>.html
+```
+
+`build.mjs` writes `counts` into the change file and the `.md` and `.html` beside it, and stops if a
+changed id is in no signal or in two. Leave `--before` out for a first description; for an update, get
+the file at FROM with `git show <from>:docs/domain/<area>.json`. `page-check.mjs` opens the page at
+phone and desktop width and taps every signal and diagram label; it needs Playwright, and where that is
+missing, say the page was not seen.
 
 The page computes added, changed and removed from `before` and `after` itself, so it cannot disagree
 with the files. `before` is the file as it stood at FROM, uncorrected: the change file's `corrections`
-tell the page which differences are corrections. It holds the repository's statements and file paths: treat it as you treat the code.
+tell the page which differences are corrections. The page is dark when the system is, and a viewer can force either with `data-theme="dark"` or `"light"` on
+the root element. It holds the repository's statements and file paths: treat it as you treat the code.

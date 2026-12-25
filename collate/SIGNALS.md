@@ -10,21 +10,26 @@ owner can agree or disagree with, and it points at the statements behind it.
 ```json
 {
   "area": "Invoices and commission", "from": "a1b2c3d", "to": "e4f5a6b", "title": "#412 correct invoices, payments and commission",
-  "decide":  [ { "text": "<a decision only the person can make>", "ids": ["S111"], "why": "<one line>", "link": "<issue, if opened>" } ],
+  "decide":  [ { "text": "<a decision only the person can make>", "ids": ["S111"], "see": [], "why": "<one line>", "link": "<issue, if opened>" } ],
   "changed": [ { "text": "<what is different in the domain now>", "ids": ["S95", "M17", "M18"] } ],
   "corrections": ["S30"],
   "notRead": "<what the update did not open>",
   "counts":  { "added": 25, "reworded": 21, "removed": 0, "untouched": 88,
-               "nowAgree": 1, "nowDisagree": 0, "disagree": 9, "suspect": 2 },
+               "nowAgree": 1, "nowDisagree": 0, "nowDocumented": 2, "disagree": 9, "suspect": 2,
+               "events": { "added": 2, "removed": 0 }, "things": { "added": 0, "removed": 0 }, "questions": { "added": 1, "removed": 1 } },
   "check":   { "changes": [], "statements": [], "removed": [], "stale": [], "moves": {}, "traced": [], "fixed": [], "reread": [] },
   "closing": "<optional: one line for the page's foot, such as '5 more open questions in invoices.md' or 'a range of 40 commits, not one merge'>"
 }
 ```
 
-`title` is the merge's title, or one line of your own where there is none. `check` is what the **Second
-reader** wrote (CHECK.md), with `fixed` and `reread` added. `counts`: statements and moves together; `added`,
-`reworded` and `removed` leave out the `corrections`; `disagree` and `suspect` count every such statement
-in the file at TO; `nowDisagree` those the change added to them, `nowAgree` those it took away.
+`from` is `null` for a first description. `title` is the merge's title, or one line of your own where there is none. `check` is what the **Second
+reader** wrote (CHECK.md), with `fixed` and `reread` added. `counts` is written by `tools/build.mjs`, never by hand, so it cannot disagree with the page. It counts
+statements and moves together. **Reworded** means the `text` or the `status` changed, or a move's
+states: a change to only the note, the quotation or the citation leaves a statement untouched.
+`added`, `reworded` and `removed` leave out the `corrections`. `disagree` and `suspect` count every such
+statement in the file at TO; `nowDisagree` those the change added to them, `nowAgree` those it took
+away, `nowDocumented` those that were code only and that a document now states. `events`, `things` and
+`questions` give what was added and removed of each.
 
 ## Writing signals
 
@@ -37,12 +42,14 @@ in the file at TO; `nowDisagree` those the change added to them, `nowAgree` thos
 - **`decide` is for the person only**: a document and the code disagree and someone must say which is
   right; a behaviour looks unintended; a term is unsettled. A thing you can settle by reading goes in
   `changed`.
-- **Four decisions at most, and only ones this change raised or touched**, the most consequential first.
+- **Four decisions at most, seven for a range or a large pull request, and only ones this change raised
+  or touched**, the most consequential first.
   The rest stay in the area's `questions`, and the page says "n more open questions" with a link to
   `<area>.md`. All the unsettled terms together are one decision, with no `ids`.
 - Every statement and move the change added, reworded or removed belongs to exactly one signal's `ids`,
   in `decide` or in `changed`, not both. `corrections` belong to none. Statements written while fixing
-  count as added or reworded by the change.
+  count as added or reworded by the change. A decision that rests on a correction names it in
+  `"see": ["S30"]`: the page opens those too, and they still count as corrections.
 - An empty **Domain diff** is one line: "No change to what <area> does."
 
 ## The page to read: `changes/<to>-<area>.md`

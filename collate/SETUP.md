@@ -16,8 +16,10 @@ tests are not documents. A repository with none of these is described from code 
 
 Write `docs/domain/sources.md`: one line per source with its path and what it is an authority on, and
 one line for anything the person named that you cannot read. Sources are ranked: when two disagree, the
-person says which wins, and you record that here. Until they have, list the sources unranked and write
-"not ranked by a person"; two documents that disagree with each other are a question for the signals.
+person says which wins, and you record that here. Until they have, use this order and write "default
+order, not ranked by a person": decision records and contracts (an API description, a schema's
+comments) first, then product and requirements documents, then tickets and plans, which say what was
+intended at one moment and are often overtaken; two documents that disagree with each other are a question for the signals.
 
 ## 2. Draft the glossary
 
