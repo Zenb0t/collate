@@ -1,0 +1,120 @@
+{
+ "commit": "c2d4e6f",
+ "things": [
+  {
+   "name": "Loan",
+   "area": "loans",
+   "states": [
+    "on loan",
+    "overdue",
+    "returned",
+    "lost"
+   ],
+   "statesFrom": "described",
+   "events": [
+    "borrowed",
+    "renewed",
+    "ran late",
+    "returned",
+    "reported lost",
+    "found"
+   ],
+   "links": [
+    {
+     "to": "Hold",
+     "how": "a returned or found Copy makes the oldest waiting Hold ready"
+    },
+    {
+     "to": "Fine",
+     "how": "an overdue or lost Loan charges a Fine"
+    }
+   ]
+  },
+  {
+   "name": "Hold",
+   "area": "holds",
+   "states": [
+    "waiting",
+    "ready",
+    "collected",
+    "expired",
+    "cancelled"
+   ],
+   "statesFrom": "described",
+   "events": [
+    "placed",
+    "set aside",
+    "collected",
+    "expired",
+    "cancelled"
+   ],
+   "links": [
+    {
+     "to": "Loan",
+     "how": "collecting a ready Hold starts a Loan"
+    }
+   ]
+  },
+  {
+   "name": "Fine",
+   "area": "fines",
+   "states": [
+    "open",
+    "paid",
+    "waived"
+   ],
+   "statesFrom": "schema",
+   "events": [
+    "charged",
+    "paid",
+    "waived"
+   ],
+   "links": [
+    {
+     "to": "Card payments",
+     "how": "a Fine is paid by card"
+    }
+   ]
+  },
+  {
+   "name": "Member",
+   "area": "members",
+   "states": [
+    "active",
+    "suspended"
+   ],
+   "statesFrom": "schema",
+   "events": [
+    "joined",
+    "suspended"
+   ]
+  },
+  {
+   "name": "Copy",
+   "area": "catalogue",
+   "states": [],
+   "statesFrom": "schema",
+   "events": [
+    "added",
+    "withdrawn"
+   ]
+  },
+  {
+   "name": "Title",
+   "area": "catalogue",
+   "states": [],
+   "statesFrom": "schema",
+   "events": [
+    "added"
+   ]
+  }
+ ],
+ "outside": [
+  {
+   "name": "Card payments",
+   "things": [
+    "Fine"
+   ]
+  }
+ ]
+}

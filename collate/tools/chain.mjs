@@ -13,7 +13,7 @@ const root = typeof named.root === "string" ? named.root : ".";
 const dir = join(root, "docs", "domain");
 if (!existsSync(dir)) { console.error(`no ${dir}`); process.exit(2); }
 const jsonIn = (folder) => (existsSync(folder) ? readdirSync(folder).filter((name) => name.endsWith(".json")).sort() : []);
-const areas = jsonIn(dir).filter((name) => name !== "index.json").map((name) => ({ file: name.replace(/\.json$/, ""), ...readJson(join(dir, name)) }));
+const areas = jsonIn(dir).filter((name) => name !== "index.json" && name !== "map.json").map((name) => ({ file: name.replace(/\.json$/, ""), ...readJson(join(dir, name)) }));
 const changes = jsonIn(join(dir, "changes")).map((name) => ({ file: name, ...readJson(join(dir, "changes", name)) }));
 const same = (a, b) => Boolean(a) && Boolean(b) && (String(a).startsWith(String(b)) || String(b).startsWith(String(a)));
 const problems = [], notes = [];

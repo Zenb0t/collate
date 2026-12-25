@@ -1,0 +1,34 @@
+{
+ "headline": "A Copy can come back two ways, and Holds only know one",
+ "foot": "An invented library, for showing the page.",
+ "findings": [
+  {
+   "text": "A found Copy makes a Hold ready, which the Holds description says only a return does.",
+   "why": "Loans sets a found Copy aside for the oldest Hold. Holds states that only a returned Copy does, and starts its seven days from the return.",
+   "code": "src/loans/found.ts:7-29",
+   "ids": [
+    "loans:S14",
+    "holds:S4",
+    "holds:S3"
+   ]
+  },
+  {
+   "text": "A Hold can wait for a Title whose only Copy is lost.",
+   "why": "Reporting a Copy lost reads no Hold, and a Hold may be placed whenever no Copy is on the shelf.",
+   "code": "src/loans/lost.ts:11-37",
+   "ids": [
+    "loans:S10",
+    "holds:S2"
+   ]
+  },
+  {
+   "text": "Fines is not described, and both Loans and card payments meet there.",
+   "why": "What a Fine does between being charged and being paid has not been read.",
+   "ids": [
+    "loans:S6",
+    "loans:S9"
+   ]
+  }
+ ],
+ "wide": []
+}

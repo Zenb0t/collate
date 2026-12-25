@@ -67,6 +67,8 @@ Commit these with the code. A pull request then shows the domain difference besi
 has been described and dashed where it is only named, arrows where regions meet, and each thing's states
 when you zoom in. It is built from the files the skill already keeps and needs nothing written by hand.
 
+[`example/`](example/) holds an invented library with its map and one change page, to open and tap through.
+
 ## Tools
 
 `collate/tools/` holds seven scripts the skill uses, plain Node with nothing to install:

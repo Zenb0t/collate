@@ -41,14 +41,18 @@ for (const name of names) {
   if (full.length > 1) problems.push(`${name} is fully owned by ${full.map((a) => a.key).join(" and ")}: mark all but one "owned": "partly"`);
   for (let i = 0; i < holders.length; i++) for (let j = i + 1; j < holders.length; j++) {
     const [one, other] = [holders[i], holders[j]];
-    const onlyOne = [...statesOf(one, name)].filter((s) => !statesOf(other, name).has(s)), onlyOther = [...statesOf(other, name)].filter((s) => !statesOf(one, name).has(s));
-    const movesOne = [...pairsOf(one, name)].filter((p) => !pairsOf(other, name).has(p)), movesOther = [...pairsOf(other, name)].filter((p) => !pairsOf(one, name).has(p));
+    // A partly owned thing is expected to lack what its owner has; only what it has beyond the owner is a question.
+    const partly = (area) => describes(area, name).owned === "partly";
+    const beyond = (a, b, of) => (partly(b) && !partly(a) ? [] : [...of(a, name)].filter((x) => !of(b, name).has(x)));
+    const onlyOne = beyond(one, other, statesOf), onlyOther = beyond(other, one, statesOf);
+    const movesOne = beyond(one, other, pairsOf), movesOther = beyond(other, one, pairsOf);
     entries.push({
       kind: "shared thing", what: `${name} is described by ${one.key} and ${other.key}`,
       ask: [
         onlyOne.length || onlyOther.length ? `States differ: only ${one.key} has ${onlyOne.join(", ") || "none"}; only ${other.key} has ${onlyOther.join(", ") || "none"}. Same thing spelled twice, or a state one area does not know?` : null,
         movesOne.length ? `${one.key} moves it ${movesOne.join(", ")}, which ${other.key} does not list. Does any statement of ${other.key} assume this cannot happen?` : null,
         movesOther.length ? `${other.key} moves it ${movesOther.join(", ")}, which ${one.key} does not list. Does any statement of ${one.key} assume this cannot happen?` : null,
+        `Read what both say about ${name} together: does either rely on something the other can undo or does differently?`,
       ].filter(Boolean),
       sides: { [one.key]: about(one, name), [other.key]: about(other, name) },
     });
@@ -82,9 +86,10 @@ for (const system of index.outside ?? []) {
   });
 }
 
-// 4. A thing no area describes that two or more described areas link to: a meeting point nobody has read.
+// 4. A thing with states that no area describes, which two or more described areas link to or speak of:
+//    a meeting point nobody has read.
 for (const thing of index.things ?? []) {
-  if (ownerOf(thing.name)) continue;
+  if (ownerOf(thing.name) || (thing.states ?? []).length === 0) continue;
   const linking = new Set();
   for (const other of index.things ?? []) {
     const owner = ownerOf(other.name);

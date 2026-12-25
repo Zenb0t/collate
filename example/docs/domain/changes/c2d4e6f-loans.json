@@ -1,0 +1,103 @@
+{
+  "area": "Loans",
+  "from": "a1b3c5d",
+  "to": "c2d4e6f",
+  "title": "Lost copies can be found; no renewing while someone waits",
+  "decide": [
+    {
+      "text": "A found Copy now makes a Hold ready, which the Holds description says only a return does: should Holds be updated, or is this unintended?",
+      "ids": [
+        "S14",
+        "M10"
+      ],
+      "why": "The seven days for collecting start from a return in the Holds area."
+    }
+  ],
+  "changed": [
+    {
+      "text": "A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price.",
+      "ids": [
+        "S13",
+        "M9"
+      ]
+    },
+    {
+      "text": "A Loan can no longer be renewed while another Member waits for that Title.",
+      "ids": [
+        "S12"
+      ]
+    }
+  ],
+  "corrections": [],
+  "notRead": "Tests under src/loans/__tests__.",
+  "check": {
+    "changes": [
+      {
+        "n": 1,
+        "what": "A lost Copy can be found",
+        "verdict": "stated",
+        "ids": [
+          "S13",
+          "M9"
+        ]
+      },
+      {
+        "n": 2,
+        "what": "A found Copy goes to the oldest waiting Hold",
+        "verdict": "missed",
+        "ids": []
+      },
+      {
+        "n": 3,
+        "what": "No renewal while a Hold waits",
+        "verdict": "stated",
+        "ids": [
+          "S12"
+        ]
+      }
+    ],
+    "statements": [
+      {
+        "id": "S12",
+        "verdict": "true"
+      },
+      {
+        "id": "S13",
+        "verdict": "true"
+      }
+    ],
+    "fixed": [
+      "S14",
+      "M10"
+    ],
+    "reread": [
+      {
+        "id": "S14",
+        "verdict": "true"
+      }
+    ]
+  },
+  "counts": {
+    "added": 5,
+    "reworded": 0,
+    "removed": 0,
+    "untouched": 19,
+    "nowAgree": 0,
+    "nowDisagree": 0,
+    "nowDocumented": 0,
+    "disagree": 1,
+    "suspect": 1,
+    "events": {
+      "added": 1,
+      "removed": 0
+    },
+    "things": {
+      "added": 0,
+      "removed": 0
+    },
+    "questions": {
+      "added": 0,
+      "removed": 0
+    }
+  }
+}

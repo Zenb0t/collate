@@ -1,0 +1,322 @@
+{
+ "area": "Loans",
+ "commit": "a1b3c5d",
+ "paths": [
+  "src/loans",
+  "src/fines"
+ ],
+ "things": [
+  {
+   "name": "Loan",
+   "meaning": "A Member having a Copy for a time.",
+   "states": [
+    "on loan",
+    "overdue",
+    "returned",
+    "lost"
+   ]
+  },
+  {
+   "name": "Hold",
+   "meaning": "A Member's place in the queue for a Title.",
+   "states": [
+    "waiting",
+    "ready"
+   ],
+   "owned": "partly"
+  }
+ ],
+ "events": [
+  {
+   "id": "loan-started",
+   "verb": "borrowed",
+   "when": "A Member borrows a Copy",
+   "who": "a Member, at a desk or a kiosk",
+   "thing": "Loan",
+   "requires": [
+    {
+     "id": "S1",
+     "text": "A Member with an unpaid Fine cannot borrow.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/start.ts",
+      "lines": "14-22",
+      "says": "refuses when a Fine is open"
+     }
+    },
+    {
+     "id": "S2",
+     "text": "A Copy that is ready for another Member's Hold cannot be borrowed by anyone else.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/start.ts",
+      "lines": "24-33",
+      "says": "checks the Hold on the Copy"
+     }
+    }
+   ],
+   "produces": [
+    {
+     "id": "S3",
+     "text": "The Loan is due three weeks after it starts.",
+     "status": "stated+observed",
+     "code": {
+      "file": "src/loans/start.ts",
+      "lines": "35-41",
+      "says": "sets the due date"
+     },
+     "document": {
+      "file": "docs/lending-rules.md",
+      "where": "Loan period",
+      "quote": "Loans run for three weeks."
+     }
+    }
+   ],
+   "moves": [
+    {
+     "id": "M1",
+     "thing": "Loan",
+     "from": "new",
+     "to": "on loan",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/start.ts",
+      "lines": "35-41",
+      "says": "creates the Loan"
+     }
+    }
+   ]
+  },
+  {
+   "id": "loan-renewed",
+   "verb": "renewed",
+   "when": "A Member renews a Loan",
+   "who": "a Member",
+   "thing": "Loan",
+   "requires": [
+    {
+     "id": "S4",
+     "text": "A Loan can be renewed twice.",
+     "status": "contradicted",
+     "code": {
+      "file": "src/loans/renew.ts",
+      "lines": "9-31",
+      "says": "pushes the due date out"
+     },
+     "document": {
+      "file": "docs/lending-rules.md",
+      "where": "Renewals",
+      "quote": "A loan may be renewed once."
+     },
+     "note": "The document says once; the code allows two renewals."
+    }
+   ],
+   "produces": [
+    {
+     "id": "S5",
+     "text": "Renewing an overdue Loan makes it on loan again and keeps the Fine already charged.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/renew.ts",
+      "lines": "9-31",
+      "says": "pushes the due date out"
+     }
+    }
+   ],
+   "moves": [
+    {
+     "id": "M2",
+     "thing": "Loan",
+     "from": "overdue",
+     "to": "on loan",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/renew.ts",
+      "lines": "9-31",
+      "says": "pushes the due date out"
+     }
+    }
+   ],
+   "unchanged": {}
+  },
+  {
+   "id": "loan-overdue",
+   "verb": "ran late",
+   "when": "A Loan passes its due date",
+   "who": "the nightly job",
+   "thing": "Loan",
+   "requires": [],
+   "produces": [
+    {
+     "id": "S6",
+     "text": "An overdue Loan charges a Fine for each day, up to the price of the Copy.",
+     "status": "observed",
+     "code": {
+      "file": "src/fines/accrue.ts",
+      "lines": "8-30",
+      "says": "adds a day's Fine"
+     }
+    }
+   ],
+   "moves": [
+    {
+     "id": "M3",
+     "thing": "Loan",
+     "from": "on loan",
+     "to": "overdue",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/overdue-job.ts",
+      "lines": "10-26",
+      "says": "marks Loans past due"
+     }
+    }
+   ]
+  },
+  {
+   "id": "loan-returned",
+   "verb": "returned",
+   "when": "A Copy is returned",
+   "who": "a Member or a Librarian",
+   "thing": "Loan",
+   "requires": [],
+   "produces": [
+    {
+     "id": "S7",
+     "text": "Returning a Copy closes its Loan, whatever state the Loan was in.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/return.ts",
+      "lines": "12-48",
+      "says": "closes the Loan and looks for a waiting Hold"
+     }
+    },
+    {
+     "id": "S8",
+     "text": "When a returned Copy's Title has a Hold waiting, the oldest Hold becomes ready and the Copy is set aside for it.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/return.ts",
+      "lines": "12-48",
+      "says": "closes the Loan and looks for a waiting Hold"
+     }
+    }
+   ],
+   "moves": [
+    {
+     "id": "M4",
+     "thing": "Loan",
+     "from": "on loan",
+     "to": "returned",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/return.ts",
+      "lines": "12-48",
+      "says": "closes the Loan and looks for a waiting Hold"
+     }
+    },
+    {
+     "id": "M5",
+     "thing": "Loan",
+     "from": "overdue",
+     "to": "returned",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/return.ts",
+      "lines": "12-48",
+      "says": "closes the Loan and looks for a waiting Hold"
+     }
+    },
+    {
+     "id": "M6",
+     "thing": "Hold",
+     "from": "waiting",
+     "to": "ready",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/return.ts",
+      "lines": "12-48",
+      "says": "closes the Loan and looks for a waiting Hold"
+     }
+    }
+   ],
+   "also": [
+    "Hold"
+   ]
+  },
+  {
+   "id": "loan-lost",
+   "verb": "reported lost",
+   "when": "A Member reports a Copy lost",
+   "who": "a Member or a Librarian",
+   "thing": "Loan",
+   "requires": [],
+   "produces": [
+    {
+     "id": "S9",
+     "text": "A lost Copy charges the Member its price as a Fine and closes the Loan as lost.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/lost.ts",
+      "lines": "11-37",
+      "says": "charges the price"
+     }
+    },
+    {
+     "id": "S10",
+     "text": "Reporting a Copy lost does nothing to Holds on its Title.",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/lost.ts",
+      "lines": "11-37",
+      "says": "no Hold is read or written"
+     },
+     "suspect": true,
+     "note": "A Hold can wait for a Title whose only Copy is lost. No guard was found in the lost path or the Holds queue."
+    }
+   ],
+   "moves": [
+    {
+     "id": "M7",
+     "thing": "Loan",
+     "from": "on loan",
+     "to": "lost",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/lost.ts",
+      "lines": "11-37",
+      "says": "closes as lost"
+     }
+    },
+    {
+     "id": "M8",
+     "thing": "Loan",
+     "from": "overdue",
+     "to": "lost",
+     "status": "observed",
+     "code": {
+      "file": "src/loans/lost.ts",
+      "lines": "11-37",
+      "says": "closes as lost"
+     }
+    }
+   ]
+  }
+ ],
+ "invariants": [
+  {
+   "id": "S11",
+   "text": "A Copy is in at most one open Loan.",
+   "status": "observed",
+   "code": {
+    "file": "db/schema.sql",
+    "lines": "40-44",
+    "says": "unique open Loan per Copy"
+   }
+  }
+ ],
+ "crossCutting": [],
+ "questions": [
+  "Is a Loan renewed once or twice? The lending rules and the code disagree."
+ ]
+}
