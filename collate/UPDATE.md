@@ -67,6 +67,15 @@ Done when every changed file under steps 1 and 2, and every one found under step
 what you did not open goes in the change file as `notRead`, one line. Run `tools/lint.mjs` on the file
 and `tools/diff.mjs` on the two files to see what you changed. Then: [CHECK.md](CHECK.md).
 
+## What the change touched outside the area
+
+Before you finish, run `node .claude/skills/collate/tools/chain.mjs --from <from> --to <to>`. It lists
+the changed files that no described area's `paths` cover, and the things in the index that no area
+describes. Read the list: a file there that changes what a person could notice is a signal ("this
+change also touched <thing>, which is not described"), and one that bears on this area's things, or on
+a thing the index links to them, is yours to follow. It also checks that each change file starts where
+the last one ended.
+
 ## A range or an open pull request
 
 One merge at a time is the rule because a large difference hides its small parts. When the change is

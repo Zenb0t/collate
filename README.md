@@ -63,13 +63,14 @@ Commit these with the code. A pull request then shows the domain difference besi
 
 ## Tools
 
-`collate/tools/` holds four scripts the skill uses, plain Node with nothing to install:
+`collate/tools/` holds five scripts the skill uses, plain Node with nothing to install:
 
 | Script | Does |
 |---|---|
-| `lint.mjs` | Checks an area file's format, that cited line ranges exist and that quotations are in their files |
+| `lint.mjs` | Checks an area file's format, that cited line ranges exist, that quotations are in their files, that every state is reached and that each event moves the things it acts on or says why not |
 | `diff.mjs` | Lists added, reworded and removed ids between two area files |
 | `build.mjs` | Writes the counts and the two pages; fails unless every changed id is in exactly one signal |
+| `chain.mjs` | Checks that each change starts where the last ended and that every thing is in the index with an owner; lists changed files no described area covers |
 | `page-check.mjs` | Opens a page in headless Chromium and taps every signal and diagram label (needs Playwright) |
 
 ## Which model

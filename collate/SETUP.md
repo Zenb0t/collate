@@ -1,7 +1,8 @@
 # Setting up a repository
 
-Done once. It ends with `GLOSSARY.md` holding the words for the areas the person cares about, and
-`docs/domain/sources.md` saying where the documents are.
+Done once. It ends with `GLOSSARY.md` holding the words for the areas the person cares about,
+`docs/domain/sources.md` saying where the documents are, and `docs/domain/index.json` naming every
+thing in the product.
 
 ## 1. Find the documents
 
@@ -67,4 +68,32 @@ Write each term into `GLOSSARY.md` the moment the person settles it. A term they
 a section `## Open` with the question. Stop when every term the first area needs is settled or open:
 the rest of the product can wait until an area needs it.
 
-Then describe the first area: [DESCRIBE.md](DESCRIBE.md).
+## 4. Index the whole domain
+
+So that the person sees the whole product and not only the areas someone thought to name, write
+`docs/domain/index.json`. It is thin: names only, no statements, no evidence.
+
+```json
+{ "commit": "<short id>",
+  "things": [
+    { "name": "Invoice", "area": "invoices-and-commission", "states": ["invoiced", "shipped", "voided"], "statesFrom": "schema",
+      "events": ["recorded", "shipped", "voided"],
+      "links": [ { "to": "Commission", "how": "<one line: what passes between them>" } ] }
+  ],
+  "outside": [ { "name": "<a system the product sends to or hears from>", "things": ["Invoice"] } ] }
+```
+
+- **Things** come from the glossary, the database's tables and the interface: every noun a person would
+  name, each in one area. `area` is the file name the area has or will have; `null` if you cannot place it.
+- **States** from a status column are easy and are the minority. Many are read from a date, an empty
+  field, a row existing, or history. List what you can see and set `"statesFrom": "schema"`: unconfirmed.
+  Describing the area later replaces them and sets `"described"`.
+- **Events** are names only, and include what jobs, webhooks and scripts do, not only what screens do.
+- **Links** say which things act on which, across areas, and `outside` names the systems the product
+  sends to or hears from. Changes that reach across an area's edge are the ones a writer misses.
+
+Have the **Second reader** check it for one thing only: things, links and outside systems that are
+missing. Show the person the list of things by area, and ask which area to describe first.
+
+Then describe the first area: [DESCRIBE.md](DESCRIBE.md). When an area is described or updated, bring
+its entries in the index up to date, and run `tools/chain.mjs`.

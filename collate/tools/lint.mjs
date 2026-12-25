@@ -66,6 +66,26 @@ for (const [id, { item, kind }] of entries) {
   sources.forEach((source) => checkSource(id, source));
 }
 
+// Each thing: its states can be reached, and each event that touches it either moves it or says why not.
+const moves = [...entries.values()].filter((entry) => entry.kind === "move").map((entry) => entry.item);
+for (const thing of area.things ?? []) {
+  const own = moves.filter((move) => move.thing === thing.name);
+  if ((thing.states ?? []).length > 0 && own.length === 0) problems.push(`${thing.name} has states and no moves`);
+  for (const state of thing.states ?? []) {
+    if (own.length === 0 || own.some((move) => move.to === state)) continue;
+    const line = `${thing.name}: no move reaches "${state}"`;
+    if (thing.owned === "partly") notes.push(`${line} (partly owned: another area may)`);
+    else problems.push(`${line}; add the move, or mark the thing "owned": "partly"`);
+  }
+}
+for (const event of area.events ?? []) {
+  for (const name of [event.thing, ...(event.also ?? [])]) {
+    if (!states.has(name) || states.get(name).size === 0) continue;
+    const moved = (event.moves ?? []).some((move) => move.thing === name);
+    if (!moved && !(event.unchanged ?? {})[name]) problems.push(`event ${event.id}: no move for ${name}; add one, or give the reason in "unchanged"`);
+  }
+}
+
 const statements = [...entries.values()].filter((entry) => entry.kind !== "move").length;
 if (statements > 110) notes.push(`${statements} statements: past about a hundred, split the area along its things`);
 for (const line of notes) console.log(`note: ${line}`);

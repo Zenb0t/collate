@@ -9,11 +9,11 @@
   "commit": "<short id the file is true of>",
   "paths": ["<folders holding the area's own code>"],
   "things": [
-    { "name": "Invoice", "meaning": "<one sentence>", "states": ["invoiced", "shipped", "voided"] }
+    { "name": "Invoice", "meaning": "<one sentence>", "states": ["invoiced", "shipped", "voided"], "owned": "fully" }
   ],
   "events": [
     { "id": "invoice-voided", "verb": "voided", "when": "An Invoice recorded by mistake is voided", "who": "the Representative",
-      "thing": "Invoice",
+      "thing": "Invoice", "also": ["Payment"], "unchanged": { "Payment": "<why this event leaves it as it was>" },
       "requires": [ <statement> ], "produces": [ <statement> ],
       "moves": [ { "id": "M17", "thing": "Invoice", "from": "invoiced", "to": "voided", "status": "observed", "document": null, "code": { }, "note": "<optional>" } ] }
   ],
@@ -73,7 +73,11 @@ the same `status` values as a statement.
   glossary entry gives the code's spelling. Where the code keeps no status but flags or dates, name the
   states in plain words and say in the thing's `meaning` what each is read from. Two independent
   dimensions (active or not, public or private) are two things.
-- A thing the area only touches gets the moves the area's events make, no more.
+- A thing the area only touches gets the moves the area's events make, no more, and `"owned": "partly"`:
+  other areas move it too, so a state this file never reaches is expected.
+- An event names every thing it acts on: one in `thing`, the others in `also`. For each of them it has a
+  move, or an entry in `unchanged` giving the reason. Missing moves hide here: an event that lists some
+  of its moves and not all.
 - A statement says a rule only as widely as the code applies it. Where several paths do the same job
   (two routes, an old and a new API, a batch and a single form), check each before writing "always" or
   "every", and name the path that differs.

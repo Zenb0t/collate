@@ -84,14 +84,14 @@ function diagrams() {
   const out = [];
   for (const thing of afterArea.things ?? []) {
     const moves = [...after.values(), ...[...before.values()].filter((e) => !after.has(e.item.id))].filter((e) => e.kind === "move" && e.item.thing === thing.name);
-    const relevant = beforeArea ? moves.some((e) => diffKind(e.item.id)) : moves.length > 0;
-    if (!relevant) continue;
+    if (moves.length === 0) continue;
+    const touched = !beforeArea || moves.some((e) => diffKind(e.item.id));
     const rows = moves.map((e) => {
       const mark = diffKind(e.item.id) === "added" && beforeArea ? " (added)" : diffKind(e.item.id) === "removed" ? " (removed)" : "";
       const from = e.item.from === "new" ? "[*]" : safe(e.item.from), to = e.item.to === "deleted" ? "[*]" : safe(e.item.to);
       return `    ${from} --> ${to}: ${e.event?.verb ?? ""}${mark}`;
     });
-    out.push(`**${thing.name}**\n\n\`\`\`mermaid\nstateDiagram-v2\n${[...new Set(rows)].join("\n")}\n\`\`\``);
+    out[touched ? "unshift" : "push"](`**${thing.name}${touched ? "" : " · unchanged"}**\n\n\`\`\`mermaid\nstateDiagram-v2\n${[...new Set(rows)].join("\n")}\n\`\`\``);
   }
   return out;
 }

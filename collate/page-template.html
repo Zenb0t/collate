@@ -391,12 +391,15 @@ function render(data) {
 
   const things = (afterFile?.things ?? []).filter((thing) => (thing.states ?? []).length > 0);
   const drawn = things.map((thing) => ({ thing, moves: movesOf(thing.name, before, after) }))
-    .filter(({ moves }) => moves.length > 0 && (before.size === 0 || moves.some((m) => m.mark !== "same")));
+    .filter(({ moves }) => moves.length > 0)
+    .map((entry) => ({ ...entry, touched: before.size > 0 && entry.moves.some((m) => m.mark !== "same") }))
+    .sort((a, b) => Number(b.touched) - Number(a.touched));
+  // Every thing is drawn, so the whole area is in view; the ones the change touched come first.
   if (drawn.length > 0) app.append(el("h2", {}, "States"));
-  for (const { thing, moves } of drawn) {
+  for (const { thing, moves, touched } of drawn) {
     const picked = el("div", { class: "open" });
     picked.hidden = true;
-    const figure = el("figure", {}, el("figcaption", {}, thing.name));
+    const figure = el("figure", {}, el("figcaption", {}, before.size > 0 && !touched ? `${thing.name} · unchanged` : thing.name));
     figure.append(diagram(thing.name, moves, (move) => {
       const heading = el("div", { class: "pickedhead" }, `${move.from === START ? "created" : move.from} → ${move.to}`, move.verbs.length > 0 ? ` · ${move.verbs.join(", ")}` : "");
       picked.replaceChildren(heading, ...move.ids.map((id) => statementRow(id, before, after, check, corrections)));
