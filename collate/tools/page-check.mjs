@@ -32,6 +32,13 @@ async function checkMap(page, name) {
     return count;
   };
   const home = () => page.locator("#all").click();
+  // With the whole map in view, every region's name must be readable in full inside its block.
+  await page.waitForTimeout(600);
+  const cut = await page.locator("button.over").evaluateAll((blocks) => blocks.filter((block) => {
+    const label = block.firstElementChild, outer = block.getBoundingClientRect(), inner = label.getBoundingClientRect();
+    return label.scrollWidth > label.clientWidth + 1 || inner.right > outer.right + 1 || inner.bottom > outer.bottom + 1;
+  }).map((block) => block.firstElementChild.textContent));
+  if (cut.length > 0) problems.push(`${name}: region names cut off in the whole-map view: ${cut.join(", ")}`);
   const counts = {
     regions: await tapAll("button.over", "region", home),
     arrows: await tapAll("g.arr", "arrow"),
@@ -77,6 +84,12 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
     const rows = await signal.evaluate((head) => head.nextElementSibling?.querySelectorAll(".st").length ?? 0);
     if (expects > 0 && rows === 0) problems.push(`${name}: signal ${i + 1} opens to nothing`);
   }
+  const groups = await page.$$(".more button");
+  for (const [i, group] of groups.entries()) {
+    await group.click();
+    const rows = await group.evaluate((button) => button.closest("figure").nextElementSibling?.querySelectorAll(".st").length ?? 0);
+    if (rows === 0) problems.push(`${name}: the group of undrawn moves ${i + 1} opens to nothing`);
+  }
   const labels = await page.$$("g.anchor");
   for (const label of labels) {
     await label.scrollIntoViewIfNeeded();
@@ -86,7 +99,7 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
   }
   const clipped = await page.$$eval("svg[role=img]", (svgs) => svgs.filter((s) => { const v = s.viewBox.baseVal; return [...s.querySelectorAll("rect.node")].some((r) => r.x.baseVal.value < v.x || r.x.baseVal.value + r.width.baseVal.value > v.x + v.width); }).length);
   if (clipped > 0) problems.push(`${name}: ${clipped} diagrams have a state outside the view`);
-  console.log(`${name}: ${signals.length} signals, ${labels.length} labels`);
+  console.log(`${name}: ${signals.length} signals, ${labels.length} labels, ${groups.length} groups of undrawn moves`);
 }
 await browser.close();
 for (const line of problems) console.log(`problem: ${line}`);

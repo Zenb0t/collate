@@ -51,10 +51,11 @@ describes, so a pull request shows the **Domain diff** beside the code diff.
 A description or an update is finished only when the **Second reader** has checked it, the fixes have
 been re-read and the signals are written. The order is fixed: write, check, fix, re-read, signals.
 
-`tools/` beside this file holds six small scripts (Node, nothing to install) that do the hand work:
+`tools/` beside this file holds seven small scripts (Node, nothing to install) that do the hand work:
 check the format, the quotations and that states are reached; list what differs between two files;
 build the change file's counts and pages; check that the files connect and what a change touched
-outside every area; draw the map of the whole domain; and tap through a page or the map. Use them; do not compute by hand what they compute.
+outside every area; draw the map of the whole domain; list where two areas must be read side by side; and tap through a
+page or the map. Use them; do not compute by hand what they compute.
 
 ## Rules that hold on every branch
 

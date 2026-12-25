@@ -60,7 +60,22 @@ function regionsOf(areas) {
     if (!regions.some((region) => region.id === id)) regions.push({ id, name: thing.area ? title(thing.area) : "Not placed" });
   }
   if ((index.outside ?? []).length > 0) regions.push({ id: "outside", name: "Outside systems" });
-  return regions;
+  // Described regions first, then the ones the index links them to, so neighbours on the map are neighbours in the domain.
+  const regionOf = (name) => (index.things ?? []).find((thing) => thing.name === name)?.area;
+  const near = new Map(regions.map((region) => [region.id, new Set()]));
+  for (const thing of index.things ?? []) for (const link of thing.links ?? []) {
+    const from = thing.area ? slug(thing.area) : "unplaced";
+    const to = (index.outside ?? []).some((system) => system.name === link.to) ? "outside" : regionOf(link.to) ? slug(regionOf(link.to)) : null;
+    if (to && near.has(from) && near.has(to) && from !== to) { near.get(from).add(to); near.get(to).add(from); }
+  }
+  const ordered = [];
+  const visit = (region) => {
+    if (ordered.includes(region)) return;
+    ordered.push(region);
+    for (const id of near.get(region.id)) visit(regions.find((other) => other.id === id));
+  };
+  for (const region of [...regions.filter((r) => r.area), ...regions.filter((r) => !r.area)]) visit(region);
+  return ordered;
 }
 
 /** The area that shows a thing two areas describe: the one that owns it fully, else the one the index names. */

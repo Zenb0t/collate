@@ -16,14 +16,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 #map{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #map.drag{cursor:grabbing}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;display:grid;gap:150px}
-.region{position:relative;border-radius:28px;padding:30px;border:4px dashed var(--line);min-height:600px}
+.region{position:relative;border-radius:28px;padding:30px;border:max(4px,calc(var(--k,1)*1.5px)) dashed var(--mute);min-height:600px;align-self:start}
 .region.done,.region.half{border:0}
 .region.half{background:repeating-linear-gradient(115deg,var(--c) 0 46px,transparent 46px 92px);box-shadow:inset 0 0 0 4px var(--c)}
 .region.done{background:var(--c)}
 .near{transition:opacity .2s}.far .near{opacity:0;visibility:hidden}
 .over{position:absolute;inset:0;display:none;padding:calc(var(--k)*12px);font-size:calc(var(--k)*13px);line-height:1.3;width:100%;overflow:hidden}
 .far .over{display:flex;flex-direction:column;justify-content:flex-start}.narrow .over{padding:calc(var(--k)*8px) calc(var(--k)*6px);font-size:calc(var(--k)*11.5px)}.narrow .over b{font-size:1.12em}.narrow .join{font-size:calc(var(--k)*11px);padding:calc(var(--k)*2px) calc(var(--k)*6px)}
-.over b{display:block;font-size:1.3em;line-height:1.12;margin-bottom:.3em;text-wrap:balance}
+.over b{display:block;font-size:1.3em;line-height:1.12;margin-bottom:.3em;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}
 .over i{display:block;font-style:normal;margin-top:.5em}.over .t{display:block}
 .region h2{font-size:38px;line-height:1.1;margin:0 0 4px}
 .region.half .near>.sub{background:var(--card);border-radius:12px;padding:8px 12px}
@@ -153,7 +153,7 @@ function drawLinks(){
   wires.replaceChildren();
   DATA.links.forEach((l,i)=>{
     const a=REG[l.from].el,b=REG[l.to].el,B=e=>({x:e.offsetLeft,y:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight}),p=B(a),q=B(b);let x1,y1,x2,y2;
-    if(p.r<q.x||q.r<p.x){y1=y2=(Math.max(p.y,q.y)+Math.min(p.b,q.b))/2;[x1,x2]=p.r<q.x?[p.r,q.x]:[p.x,q.r]}
+    if(p.r<q.x||q.r<p.x){const top=Math.max(p.y,q.y);y1=y2=top+(Math.min(p.b,q.b)-top)*.72;[x1,x2]=p.r<q.x?[p.r,q.x]:[p.x,q.r]}
     else{x1=x2=(Math.max(p.x,q.x)+Math.min(p.r,q.r))/2;[y1,y2]=p.b<q.y?[p.b,q.y]:[p.y,q.b]}
     const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,t=26;
     wires.append(s('path',{d:`M${x1} ${y1}L${x2} ${y2}M${x2-ux*t-uy*t*.6} ${y2-uy*t+ux*t*.6}L${x2} ${y2}L${x2-ux*t+uy*t*.6} ${y2-uy*t-ux*t*.6}`}));
@@ -166,7 +166,8 @@ function drawLinks(){
 let v={x:0,y:0,k:.3},anim=0;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 function apply(){world.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.k})`;world.style.setProperty('--k',1/v.k);map.classList.toggle('far',v.k<.42);map.classList.toggle('narrow',v.k<.2);
-  const px=960*v.k;for(const n of world.querySelectorAll('.names'))n.style.display=px<190?'none':''}
+  const px=960*v.k;for(const n of world.querySelectorAll('.names'))n.style.display=px<190?'none':'';
+  if(v.k<.42)for(const o of world.querySelectorAll('.over')){const b=o.firstElementChild;b.style.removeProperty('font-size');const full=parseFloat(getComputedStyle(b).fontSize);for(let f=1;f>.5&&(b.scrollWidth>b.clientWidth+1||b.offsetTop+b.offsetHeight>o.clientHeight);f-=.08)b.style.setProperty('font-size',full*f+'px','important')}}
 const box=e=>{let x=0,y=0,n=e;while(n&&n!==world){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent}return[x,y,e.offsetWidth,e.offsetHeight]};
 function fit([x,y,w,hh],o={}){const p=o.pad??24,W=map.clientWidth-2*p,H=map.clientHeight-2*p;let k=Math.min(W/w,H/hh,o.max??1.4),top=false;if(o.min&&k<o.min){k=o.min;top=true}
   const to={k,x:p+(W-w*k)/2-x*k,y:p+(top?0:(H-hh*k)/2)-y*k};if(top&&w*k>W)to.x=p-x*k;fly(to,o.now)}

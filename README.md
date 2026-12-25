@@ -69,7 +69,7 @@ when you zoom in. It is built from the files the skill already keeps and needs n
 
 ## Tools
 
-`collate/tools/` holds six scripts the skill uses, plain Node with nothing to install:
+`collate/tools/` holds seven scripts the skill uses, plain Node with nothing to install:
 
 | Script | Does |
 |---|---|
@@ -78,6 +78,7 @@ when you zoom in. It is built from the files the skill already keeps and needs n
 | `build.mjs` | Writes the counts and the two pages; fails unless every changed id is in exactly one signal |
 | `chain.mjs` | Checks that each change starts where the last ended and that every thing is in the index with an owner; lists changed files no described area covers |
 | `map.mjs` | Draws `docs/domain/map.html`, a zoomable map of the whole domain, from the index, the area files and the glossary |
+| `cross.mjs` | Lists where two areas' descriptions must be read side by side: shared things, links between areas, outside systems, undescribed meeting points |
 | `page-check.mjs` | Opens a page or the map in headless Chromium and taps everything on it (needs Playwright) |
 
 ## Which model

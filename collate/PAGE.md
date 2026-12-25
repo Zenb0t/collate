@@ -19,5 +19,8 @@ missing, say the page was not seen.
 
 The page computes added, changed and removed from `before` and `after` itself, so it cannot disagree
 with the files. `before` is the file as it stood at FROM, uncorrected: the change file's `corrections`
-tell the page which differences are corrections. The page is dark when the system is, and a viewer can force either with `data-theme="dark"` or `"light"` on
+tell the page which differences are corrections. A thing with more than twelve arrows is drawn as the arrows the change touched plus one path from
+creation; every other move is a button under the picture, grouped by verb, so nothing is hidden.
+
+The page is dark when the system is, and a viewer can force either with `data-theme="dark"` or `"light"` on
 the root element. It holds the repository's statements and file paths: treat it as you treat the code.

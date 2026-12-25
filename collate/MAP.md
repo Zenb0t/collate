@@ -34,10 +34,9 @@ one. Write it after the first build, to say what the build cannot know.
   "grid":     { "areas": "\"sales money\" \"people money\"", "columns": "960px 1200px" } }
 ```
 
-- **`headline` and `findings`** are the reason to write this file. A finding is something no single
-  area's file shows: two areas that state different outcomes for one event, a thing several areas meet at
-  that none describes. Find them by reading the areas side by side at each link. Ids are
-  `<area file name>:<statement id>`, and the build fails if one does not exist.
+- **`headline` and `findings`** are the reason to write this file: see "Findings across areas" below.
+  Ids are `<area file name>:<statement id>`, and the build fails if one does not exist. A finding may
+  carry `"code": "<file:lines>"`.
 - **`links`** replace the automatic ones when you can say what passes and which statements cross.
   A region's id is its area's file name with only letters and digits; the build prints nothing else, so
   read them from the area file names (`unplaced` and `outside` are the two it adds).
@@ -51,6 +50,30 @@ one. Write it after the first build, to say what the build cannot know.
   badly. A thing placed by hand must place every state, `new` and `deleted` included.
 - **`regions` and `grid`** rearrange the blocks. `partial` marks a region whose area is described only
   in part.
+
+## Findings across areas
+
+A finding across areas is something no single area's file shows: two areas that state different
+outcomes for one event, one area relying on what another can undo, a thing several areas meet at that
+none describes. Whenever two or more areas are described, and again after any of them is updated:
+
+1. Run `node .claude/skills/collate/tools/cross.mjs`. It lists every place to read side by side, with a
+   question and the statements from each side: a thing two areas describe, a link the index says crosses
+   between areas, an outside system two areas reach, an undescribed thing that areas meet at. It decides
+   nothing. A problem it reports (two areas both owning a thing fully) is fixed in the area files first.
+2. The **Second reader**, as a separate agent, takes each entry in turn with the two area files and the
+   code, and answers its question. For each it writes one of: `agree`; `conflict` (the two sides cannot
+   both be true, or one relies on what the other undoes), with the path in the code that shows it;
+   `gap` (the code does something at this crossing that neither side states), with the code; or
+   `cannot tell`, with what would settle it. An entry where one side says nothing is read in the code,
+   not passed over: silence at a crossing is where a writer's misses are.
+3. The writer puts each `conflict` and `gap` into `map.json` as a finding, with the ids of the statements
+   on both sides and `"code": "<file:lines>"`, and each undescribed meeting point as a finding that names
+   the thing to describe next. A `gap` also becomes statements in the area that owns the behaviour,
+   through the usual fix and re-read. Then set `headline` to the finding a person should see first, and
+   rebuild the map.
+
+Findings are read from code, not run, like everything else here: say so when you show them.
 
 A thing two areas describe is drawn once, with both areas' moves, in the area that owns it fully
 (`"owned": "partly"` in the other).

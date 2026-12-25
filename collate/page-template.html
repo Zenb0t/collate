@@ -78,6 +78,9 @@
   .pickedhead { font-weight: 600; padding-top: .4rem; }
   .legend { font-size: .82rem; color: var(--muted); padding: 0 .35rem .25rem; }
   .legend b.added { color: var(--added); } .legend b.removed { color: var(--removed); }
+  .more { padding: .15rem .35rem .5rem; font-size: .82rem; color: var(--muted); }
+  .more button { font: inherit; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-radius: 1rem;
+                 padding: .3rem .75rem; margin: .3rem .35rem 0 0; min-height: 2.1rem; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -275,10 +278,39 @@ function edgeOfState(centre, name, target) {
   return { x: centre.x + dx * t, y: centre.y + dy * t };
 }
 
+const DENSE = 12;
+
+/**
+ * Which arrows of a thing to draw. Up to DENSE, all of them. Beyond that, the ones the change touched and the
+ * path a walk from creation reaches first; the rest are listed under the picture, so nothing is hidden.
+ */
+function pathOf(arrows) {
+  if (arrows.length <= DENSE) return { drawn: arrows, listed: [] };
+  const reached = new Set([START]), tree = new Set();
+  for (let queue = [START]; queue.length > 0;) {
+    const from = queue.shift();
+    for (const arrow of arrows) {
+      if (arrow.from !== from || reached.has(arrow.to)) continue;
+      reached.add(arrow.to); tree.add(arrow); queue.push(arrow.to);
+    }
+  }
+  const drawn = arrows.filter((arrow) => arrow.mark !== "same" || arrow.partly || tree.has(arrow));
+  return { drawn, listed: arrows.filter((arrow) => !drawn.includes(arrow)) };
+}
+
+/** The arrows that are not drawn, as one group per verb. */
+function groupsOf(listed) {
+  const byVerb = new Map();
+  for (const arrow of listed) for (const verb of arrow.verbs.length > 0 ? arrow.verbs : ["·"]) {
+    byVerb.set(verb, [...(byVerb.get(verb) ?? []), arrow]);
+  }
+  return [...byVerb].map(([verb, arrows]) => ({ verb, arrows, ids: [...new Set(arrows.flatMap((arrow) => arrow.ids))] }));
+}
+
 /** States on a ring, moves as curved arrows: plain enough to read for a dozen states, and needs no library. */
 function diagram(thing, allMoves, onPick) {
-  const moves = arrowsOf(allMoves);
-  const names = [...new Set(moves.flatMap((m) => [m.from, m.to]))];
+  const every = arrowsOf(allMoves), moves = pathOf(every).drawn;
+  const names = [...new Set(every.flatMap((m) => [m.from, m.to]))];
   const width = 420, height = 420, cx = width / 2, cy = height / 2;
   const rx = names.length < 3 ? 110 : 160, ry = names.length < 3 ? 70 : 170;
   const at = new Map(names.map((name, i) => {
@@ -406,6 +438,18 @@ function render(data) {
       picked.hidden = false;
       if (move.ids.length === 1) picked.querySelector("button")?.click();
     }));
+    const groups = groupsOf(pathOf(arrowsOf(moves)).listed);
+    if (groups.length > 0) {
+      figure.append(el("div", { class: "more" }, "Not drawn, unchanged: ", groups.map((group) => {
+        const button = el("button", {}, `${group.verb} (${group.arrows.length})`);
+        button.addEventListener("click", () => {
+          const heading = el("div", { class: "pickedhead" }, `${group.verb} · ${group.arrows.map((a) => `${a.from === START ? "created" : a.from} → ${a.to}`).join(", ")}`);
+          picked.replaceChildren(heading, ...group.ids.map((id) => statementRow(id, before, after, check, corrections)));
+          picked.hidden = false;
+        });
+        return button;
+      })));
+    }
     figure.append(el("div", { class: "legend" }, el("b", { class: "added" }, "green"), " new · ", el("b", { class: "removed" }, "dashed"), " removed · dot: created · +n: more than one event · tap a label"));
     app.append(figure, picked);
   }
