@@ -9,16 +9,16 @@
 <style>
   :root {
     color-scheme: light dark;
-    --paper: #fbfaf7; --ink: #1d1c1a; --soft: #5d5a54; --line: #e2ded5; --rule: #1d1c1a; --card: #ffffff;
-    --mark: #9a3b1f; --add: #1f6b4a; --code: #f1eee7; --shade: 0 1px 2px rgb(40 30 20 / .06), 0 12px 32px -12px rgb(40 30 20 / .22);
+    --paper: #ffffff; --ink: #000000; --soft: #555555; --line: #e2e2e2; --rule: #000000; --card: #ffffff;
+    --apple: #8db600; --mark: #4a6b00; --add: #4a6b00; --code: #f2f2f2; --shade: 0 1px 2px rgb(0 0 0 / .06), 0 12px 32px -12px rgb(0 0 0 / .2);
     --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, "Times New Roman", serif;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --paper: #17161a; --ink: #ece9e2; --soft: #a5a097; --line: #34323a; --rule: #6b6873; --card: #1f1e23;
-      --mark: #f0a184; --add: #7fd0a8; --code: #26252b; --shade: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px -12px rgb(0 0 0 / .7);
+      --paper: #000000; --ink: #ffffff; --soft: #a8a8a8; --line: #2c2c2c; --rule: #ffffff; --card: #0c0c0c;
+      --apple: #8db600; --mark: #a4d21a; --add: #a4d21a; --code: #1a1a1a; --shade: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px -12px rgb(0 0 0 / .7);
     }
   }
   * { box-sizing: border-box; }
@@ -28,13 +28,13 @@
   p { margin: 0 0 1rem; max-width: 40rem; }
   a { color: var(--mark); text-underline-offset: .18em; }
   a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; border-radius: .2rem; }
+  :focus-visible { outline: 3px solid var(--apple); outline-offset: 3px; border-radius: .2rem; }
   .skip { position: absolute; left: -999rem; top: .5rem; background: var(--card); padding: .5rem .8rem; }
   .skip:focus { left: .5rem; z-index: 1; }
 
   /* Hero: a dictionary entry, then the page itself on a phone */
   header { padding-top: clamp(2.5rem, 8vw, 5rem); padding-bottom: clamp(2.5rem, 7vw, 4.5rem); display: grid; gap: 2.5rem; }
-  .entry { display: block; margin: 0; max-width: 24rem; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-left: 3px solid var(--mark); border-radius: .5rem; background: var(--card); }
+  .entry { display: block; margin: 0; max-width: 24rem; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-left: 3px solid var(--apple); border-radius: .5rem; background: var(--card); }
   .entry p { margin: 0 0 .7rem; } .entry p:last-child { margin: 0; }
   .entry .word { font: 600 1.5rem/1.2 var(--serif); } .entry .word i { font: italic 400 1rem/1 var(--serif); color: var(--soft); margin-left: .4rem; }
   .entry .sense { font: 1.08rem/1.5 var(--serif); }
@@ -57,9 +57,9 @@
     display: inline-flex; align-items: center; min-height: 2.9rem; padding: .55rem 1.05rem; border-radius: .4rem;
     border: 1px solid var(--rule); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .98rem;
   }
-  .actions a.main { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .actions a.main { background: var(--apple); color: #000; border-color: var(--apple); }
   .actions a:hover { border-color: var(--mark); color: var(--mark); }
-  .actions a.main:hover { background: var(--mark); color: var(--paper); }
+  .actions a.main:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
   figure { margin: 0; }
   figcaption { color: var(--soft); font-size: .9rem; line-height: 1.45; margin-top: .75rem; max-width: 36rem; }
@@ -245,8 +245,7 @@ cp -r collate/collate &lt;your-repo&gt;/.claude/skills/</code></pre>
 
 <section>
   <h2>Privacy</h2>
-  <p>The skill sends nothing anywhere by itself. Whichever assistant you run it with reads your code and documents, under that assistant's terms.</p>
-  <p>The pages it builds are single files with no network access. They contain your statements and file paths, so treat them as you treat the code.</p>
+  <p>No telemetry. The skill is text files and local scripts, and none of them makes a network call. Your code is read only by the assistant you run it with.</p>
 </section>
 
 <section>
