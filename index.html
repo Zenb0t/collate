@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>collate: what a code change did to the domain</title>
+<meta name="description" content="A skill for a coding assistant. It keeps a plain-language description of what a system does and shows what a code change did to it: the states, the rules, who may do what.">
+<style>
+  :root {
+    --paper: #fbfaf7; --ink: #1d1c1a; --soft: #5d5a54; --line: #e2ded5; --card: #ffffff;
+    --mark: #9a3b1f; --mark-soft: #f6e9e3; --add: #1f6b4a; --add-soft: #e4f1ea; --code: #f1eee7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #17161a; --ink: #ece9e2; --soft: #a5a097; --line: #34323a; --card: #1f1e23;
+      --mark: #f0a184; --mark-soft: #3a2620; --add: #7fd0a8; --add-soft: #1d3329; --code: #26252b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; background: var(--paper); color: var(--ink);
+    font: 17px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main, header, footer { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
+  header { padding-top: 4.5rem; padding-bottom: 1rem; }
+  .name { font: 600 1rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: .02em; color: var(--mark); }
+  h1 { font: 650 clamp(2.1rem, 7vw, 3.2rem)/1.08 ui-serif, Georgia, "Times New Roman", serif; margin: 1rem 0 1.1rem; letter-spacing: -.01em; text-wrap: balance; }
+  .lede { font-size: 1.15rem; color: var(--soft); max-width: 38rem; margin: 0; }
+  .lede b { color: var(--ink); font-weight: 600; }
+  .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin: 1.8rem 0 0; }
+  .actions a {
+    display: inline-block; padding: .7rem 1.05rem; border-radius: .5rem; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); text-decoration: none; font-weight: 550; font-size: .98rem;
+  }
+  .actions a.main { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .actions a:hover, .actions a:focus-visible { border-color: var(--mark); }
+  section { padding: 3rem 0 0; }
+  h2 { font: 650 1.55rem/1.2 ui-serif, Georgia, serif; margin: 0 0 .8rem; text-wrap: balance; }
+  p { margin: 0 0 1rem; }
+  a { color: var(--mark); }
+  .note { color: var(--soft); font-size: .95rem; }
+
+  .signals { background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1.3rem 1.3rem .6rem; margin: 1.3rem 0 1rem; }
+  .signals h3 { font: 650 1.15rem/1.3 ui-serif, Georgia, serif; margin: 0 0 1rem; }
+  .group { font-size: .78rem; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; margin: 0 0 .5rem; }
+  .group.decide { color: var(--mark); } .group.changed { color: var(--add); }
+  .signals ul { list-style: none; margin: 0 0 1.1rem; padding: 0; }
+  .signals li { padding: .7rem .85rem; border-radius: .5rem; margin-bottom: .45rem; }
+  .decide + ul li { background: var(--mark-soft); } .changed + ul li { background: var(--add-soft); }
+  details { border-top: 1px solid var(--line); padding: .7rem 0; }
+  summary { cursor: pointer; font-weight: 550; }
+  details .st { margin: .7rem 0 0; padding-left: .9rem; border-left: 3px solid var(--line); font-size: .96rem; }
+  .tag { font: .78rem/1 ui-monospace, Menlo, Consolas, monospace; color: var(--soft); }
+  code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .88em; }
+  code { background: var(--code); padding: .1em .35em; border-radius: .25rem; overflow-wrap: anywhere; }
+  pre { background: var(--code); padding: 1rem; border-radius: .5rem; overflow-x: auto; margin: 0 0 1rem; line-height: 1.5; }
+  pre code { background: none; padding: 0; overflow-wrap: normal; }
+
+  figure { margin: 1.3rem 0 1rem; background: var(--card); border: 1px solid var(--line); border-radius: .75rem; padding: 1rem; }
+  figure svg { display: block; width: 100%; max-width: 27rem; height: auto; margin: 0 auto; }
+  figcaption { color: var(--soft); font-size: .92rem; margin-top: .6rem; }
+  .state { fill: var(--paper); stroke: var(--soft); stroke-width: 1.3; }
+  .lbl { fill: var(--ink); font: 550 14px ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
+  .edge { stroke: var(--soft); stroke-width: 1.3; fill: none; }
+  .verb { fill: var(--soft); font: 12.5px ui-sans-serif, system-ui, sans-serif; text-anchor: middle; }
+  .verb.start { text-anchor: start; } .verb.end { text-anchor: end; }
+  .edge.new { stroke: var(--add); stroke-width: 2.2; } .verb.new { fill: var(--add); font-weight: 650; }
+
+  ol.steps { list-style: none; counter-reset: step; margin: 1.2rem 0 0; padding: 0; }
+  ol.steps li { counter-increment: step; position: relative; padding: 0 0 1.2rem 2.6rem; }
+  ol.steps li::before {
+    content: counter(step); position: absolute; left: 0; top: .1rem; width: 1.8rem; height: 1.8rem; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--card); text-align: center; line-height: 1.75rem; font-weight: 650; font-size: .9rem;
+  }
+  ol.steps b { display: block; }
+
+  .say { margin: 1.2rem 0 0; border-top: 1px solid var(--line); }
+  .say div { display: grid; grid-template-columns: 1fr; gap: .15rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
+  .say q { font-weight: 550; quotes: "“" "”"; } .say span { color: var(--soft); }
+  @media (min-width: 40rem) { .say div { grid-template-columns: 17rem 1fr; gap: 1.2rem; } }
+
+  .facts { list-style: none; margin: 1.2rem 0 0; padding: 0; }
+  .facts li { display: grid; grid-template-columns: 5.6rem 1fr; gap: 1rem; padding: .85rem 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .facts li:last-child { border-bottom: 1px solid var(--line); }
+  .facts b { font: 650 1.35rem/1.1 ui-serif, Georgia, serif; }
+  footer { padding-top: 3rem; padding-bottom: 4rem; color: var(--soft); font-size: .92rem; }
+  footer p { border-top: 1px solid var(--line); padding-top: 1.2rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="name">collate</div>
+  <h1>See what a code change did to the domain</h1>
+  <p class="lede">Git shows which lines changed. <b>collate shows what that means</b>: the states a thing can be in, the rules that hold, who may do what. It is a skill for a coding assistant, and you read one screen.</p>
+  <div class="actions">
+    <a class="main" href="example/docs/domain/changes/c2d4e6f-loans.html">Open an example change</a>
+    <a href="example/docs/domain/map.html">Open the example map</a>
+    <a href="https://github.com/Zenb0t/collate">GitHub</a>
+  </div>
+</header>
+
+<main>
+
+<section>
+  <h2>What you read</h2>
+  <p>After a merge, you ask what it did to an area. You get signals: what needs your decision, then what changed. This one is from an invented library system.</p>
+
+  <div class="signals">
+    <h3>Loans: lost copies can be found; no renewing while someone waits</h3>
+    <p class="group decide">Needs a decision</p>
+    <ul>
+      <li>A found Copy now makes a Hold ready, which the Holds description says only a return does. Should Holds be updated, or is this unintended?</li>
+    </ul>
+    <p class="group changed">What changed</p>
+    <ul>
+      <li>A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price.</li>
+      <li>A Loan can no longer be renewed while another Member waits for that Title.</li>
+    </ul>
+    <details>
+      <summary>The statements behind the decision</summary>
+      <p class="st"><span class="tag">New · S14 · code only</span><br>A found Copy is set aside for the oldest waiting Hold, as a returned one is.<br><code>src/loans/found.ts:7-29</code></p>
+      <p class="st"><span class="tag">New · M10 · code only</span><br>Hold: waiting → ready<br><code>src/loans/found.ts:7-29</code></p>
+    </details>
+  </div>
+  <p class="note">Each signal opens to the statements behind it, and each statement to where it was read in the code and the documents. The <a href="example/docs/domain/changes/c2d4e6f-loans.html">full page</a> is one HTML file you can tap through on a phone.</p>
+
+  <figure>
+    <svg viewBox="0 0 400 262" role="img" aria-label="A Loan's states. Borrowed makes it on loan. On loan can run late to overdue, be renewed back, be returned, or be reported lost. Overdue can also be returned or reported lost. New in this change: a lost Loan can become returned when the Copy is found.">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker>
+      </defs>
+      <path class="edge" d="M120 8 V46" marker-end="url(#a)"/><text class="verb start" x="128" y="26">borrowed</text>
+      <rect class="state" x="70" y="48" width="100" height="40" rx="8"/><text class="lbl" x="120" y="73">on loan</text>
+      <rect class="state" x="70" y="178" width="100" height="40" rx="8"/><text class="lbl" x="120" y="203">overdue</text>
+      <rect class="state" x="260" y="48" width="100" height="40" rx="8"/><text class="lbl" x="310" y="73">returned</text>
+      <rect class="state" x="260" y="178" width="100" height="40" rx="8"/><text class="lbl" x="310" y="203">lost</text>
+      <path class="edge" d="M104 88 V176" marker-end="url(#a)"/><text class="verb end" x="97" y="137">ran late</text>
+      <path class="edge" d="M136 178 V90" marker-end="url(#a)"/><text class="verb start" x="143" y="137">renewed</text>
+      <path class="edge" d="M170 62 H258" marker-end="url(#a)"/><text class="verb" x="214" y="54">returned</text>
+      <path class="edge" d="M170 190 L258 80" marker-end="url(#a)"/>
+      <path class="edge" d="M170 80 L258 190" marker-end="url(#a)"/>
+      <path class="edge" d="M170 206 H258" marker-end="url(#a)"/><text class="verb" x="214" y="226">reported lost</text>
+      <path class="edge new" d="M310 178 V90" marker-end="url(#a)"/><text class="verb new start" x="318" y="130">found</text><text class="verb new start" x="318" y="146">(new)</text>
+    </svg>
+    <figcaption>A Loan's states after the change. The move in green did not exist before.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li><b>Describe an area once.</b> The assistant reads the code and the documents and writes a file of statements in the product's own words: what happens, what must hold, what must never happen. Each one says how it is known and where it was read.</li>
+    <li><b>When the code changes, the file is made true again.</b> One model updates it. A second, stronger model then lists the real changes without seeing that update, compares, and fixes what was missed or written too broadly.</li>
+    <li><b>You read the difference.</b> The change to the file is the domain difference. It is committed with the code, so a pull request shows both side by side.</li>
+  </ol>
+  <p class="note">There is also a map of the whole product on one zoomable page, built from the same files: solid where an area has been described, dashed where it is only named. <a href="example/docs/domain/map.html">Open the example map.</a></p>
+</section>
+
+<section>
+  <h2>Install</h2>
+  <p>It is a folder of instructions, one HTML template and a few plain Node scripts. Copy it into your project's skills folder, or into your home folder to have it everywhere.</p>
+<pre><code>git clone https://github.com/Zenb0t/collate
+cp -r collate/collate &lt;your-repo&gt;/.claude/skills/</code></pre>
+  <p>Then, in the repository you want described, ask:</p>
+  <div class="say">
+    <div><q>Set up collate here</q><span>Finds where the documents live, drafts a glossary, asks you about the words it is unsure of.</span></div>
+    <div><q>Describe the billing area</q><span>Writes the statements and a readable page with a state diagram.</span></div>
+    <div><q>What did merge #412 do to billing?</q><span>Updates the description, has a second reader check it, writes the signals.</span></div>
+    <div><q>Make the page for that</q><span>Builds one self-contained HTML page to tap through.</span></div>
+    <div><q>Where do the documents and the code disagree?</q><span>Lists the disagreements as decisions for you.</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>How far to trust it</h2>
+  <p>We measured it on four large changes in four open-source projects, each scored by a separate strict model against a fixed list of real changes.</p>
+  <ul class="facts">
+    <li><b>19 in 20</b><span>real changes on the lists were stated after the second reader. A writer alone stated about 4 in 5.</span></li>
+    <li><b>1 in 12</b><span>statements it wrote was wrong somewhere, nearly always by being broader than the code. A writer alone: about 3 in 10.</span></li>
+    <li><b>500k</b><span>tokens, roughly, to update one area after a large change: one writer and one second reader, nearly all of it reading code.</span></li>
+    <li><b>Read</b><span>from the code, not run. A statement about what a framework or a database will do is a reading until someone tries it.</span></li>
+  </ul>
+  <p style="margin-top:1.2rem">It directs your attention. It is not a gate: an empty list of signals is not proof that nothing changed. Whether the signals help a person decide faster has not been measured.</p>
+</section>
+
+<section>
+  <h2>Privacy</h2>
+  <p>The skill sends nothing anywhere by itself. Your code and documents are read by whichever assistant you run it with, under that assistant's terms. The pages it builds are single files with no network access.</p>
+</section>
+
+</main>
+
+<footer>
+  <p>MIT licence. Source and full instructions on <a href="https://github.com/Zenb0t/collate">GitHub</a>. The library on this page is invented; there is no code behind it.</p>
+</footer>
+
+</body>
+</html>
