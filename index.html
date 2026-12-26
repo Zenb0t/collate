@@ -55,6 +55,7 @@
   .shot > a:hover { border-color: var(--mark); }
   .shot img { display: block; width: 100%; height: auto; }
   .live iframe { display: block; width: 100%; height: min(36rem, 78vh); border: 1px solid var(--line); border-radius: .6rem; background: var(--card); box-shadow: var(--shade); color-scheme: light dark; }
+  .live.phone iframe { height: min(38rem, 80vh); border-radius: 1.5rem; }
   .shot, .phone { max-width: 21rem; }
 
   /* Sections: a ruled heading, then text in one measure, pictures wider */
@@ -135,14 +136,9 @@
       <a href="https://github.com/Zenb0t/collate">GitHub</a>
     </div>
   </div>
-  <figure class="shot phone">
-    <a href="example/docs/domain/changes/c2d4e6f-loans.html">
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="site/change-phone-dark.webp">
-        <img src="site/change-phone-light.webp" width="780" height="1600" fetchpriority="high" alt="The example change page on a phone. Title: Loans, lost copies can be found; no renewing while someone waits. Under Needs a decision, one signal: a found Copy now makes a Hold ready, which the Holds description says only a return does. Under What changed, two signals: a lost Copy that turns up closes its Loan as returned and takes back the Fine, and a Loan can no longer be renewed while another Member waits. Below them, the start of the Loan state diagram.">
-      </picture>
-    </a>
-    <figcaption>One change to an invented library system, as you would read it on a phone.</figcaption>
+  <figure class="live phone">
+    <iframe src="example/docs/domain/changes/c2d4e6f-loans.html" title="The example change page, live: one change to Loans in an invented library, as signals to tap through"></iframe>
+    <figcaption>The real page for one change to an invented library. Tap a signal. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open it full screen.</a></figcaption>
   </figure>
 </header>
 
@@ -152,11 +148,8 @@
   <h2>What you read</h2>
   <p>After a merge, ask what it did to one area of the system. The answer is a short list of signals: first what needs your decision, then what changed.</p>
   <p>Each signal opens to the statements behind it. Each statement opens to where it was read, in the code and in the documents.</p>
+  <p>The page at the top is a real one. Tap a signal there to try it.</p>
 
-  <figure class="live narrow">
-    <iframe src="example/docs/domain/changes/c2d4e6f-loans.html" title="The example change page, live: one change to Loans, as signals to tap through" loading="lazy"></iframe>
-    <figcaption>This is the real page, not a picture. Tap a signal to open the statements behind it, then a statement to see where it was read. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open it full screen.</a></figcaption>
-  </figure>
 
   <p>The page also draws the states of each thing the change touched, and marks the moves that are new or gone.</p>
 
