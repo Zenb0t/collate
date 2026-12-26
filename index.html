@@ -54,6 +54,7 @@
   .shot > a { display: block; border: 1px solid var(--line); border-radius: 1.5rem; overflow: hidden; background: var(--card); box-shadow: var(--shade); }
   .shot > a:hover { border-color: var(--mark); }
   .shot img { display: block; width: 100%; height: auto; }
+  .live iframe { display: block; width: 100%; height: min(36rem, 78vh); border: 1px solid var(--line); border-radius: .6rem; background: var(--card); box-shadow: var(--shade); color-scheme: light dark; }
   .shot, .phone { max-width: 21rem; }
 
   /* Sections: a ruled heading, then text in one measure, pictures wider */
@@ -114,7 +115,8 @@
     section { display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: 3rem; padding-top: 1.3rem; }
     section > * { grid-column: 2; }
     section > h2 { grid-column: 1; grid-row: 1; font-size: 1.55rem; margin: 0; }
-    section > .shot { grid-column: 1 / -1; }
+    section > .shot, section > .live { grid-column: 1 / -1; }
+    .live.narrow { max-width: 53.75rem; }
   }
 </style>
 </head>
@@ -151,16 +153,9 @@
   <p>After a merge, ask what it did to one area of the system. The answer is a short list of signals: first what needs your decision, then what changed.</p>
   <p>Each signal opens to the statements behind it. Each statement opens to where it was read, in the code and in the documents.</p>
 
-  <figure class="shot narrow">
-    <a href="example/docs/domain/changes/c2d4e6f-loans.html">
-      <picture>
-        <source media="(max-width: 699px) and (prefers-color-scheme: dark)" srcset="site/change-open-phone-dark.webp" width="780" height="1280">
-        <source media="(max-width: 699px)" srcset="site/change-open-phone-light.webp" width="780" height="1280">
-        <source media="(prefers-color-scheme: dark)" srcset="site/change-open-desktop-dark.webp" width="1720" height="1200">
-        <img src="site/change-open-desktop-light.webp" width="1720" height="1200" loading="lazy" decoding="async" alt="The example change page with the decision signal opened. Two statements sit under it, both marked New and code only. The first reads: a found Copy is set aside for the oldest waiting Hold, as a returned one is. It is opened to its evidence, src/loans/found.ts lines 7 to 29, and a note that it held when re-read after a fix. The second is the move Hold: waiting to ready.">
-      </picture>
-    </a>
-    <figcaption>The decision signal, opened. Two statements sit behind it, and the first shows the lines it was read from. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open the example change.</a></figcaption>
+  <figure class="live narrow">
+    <iframe src="example/docs/domain/changes/c2d4e6f-loans.html" title="The example change page, live: one change to Loans, as signals to tap through" loading="lazy"></iframe>
+    <figcaption>This is the real page, not a picture. Tap a signal to open the statements behind it, then a statement to see where it was read. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open it full screen.</a></figcaption>
   </figure>
 
   <p>The page also draws the states of each thing the change touched, and marks the moves that are new or gone.</p>
@@ -193,30 +188,9 @@
   <h2>The map</h2>
   <p>The map puts the whole product on one page you can zoom. Each region is a block: solid where it has been described, dashed where it is only named. Arrows show where regions meet, and the side panel lists what is worth a look across them.</p>
 
-  <figure class="shot">
-    <a href="example/docs/domain/map.html">
-      <picture>
-        <source media="(max-width: 699px) and (prefers-color-scheme: dark)" srcset="site/map-phone-dark.webp" width="780" height="1280">
-        <source media="(max-width: 699px)" srcset="site/map-phone-light.webp" width="780" height="1280">
-        <source media="(prefers-color-scheme: dark)" srcset="site/map-desktop-dark.webp" width="2200" height="1280">
-        <img src="site/map-desktop-light.webp" width="2200" height="1280" loading="lazy" decoding="async" alt="The example map, zoomed out. Six regions: Holds and Loans are solid blocks with their rule and move counts; Fines, Outside systems, Members and Catalogue are dashed and marked not described yet. Numbered arrows join Holds, Loans and Fines. The side panel is headed: a Copy can come back two ways, and Holds only know one. It says 2 of 6 regions have been read from the code and lists findings under Worth a look.">
-      </picture>
-    </a>
-    <figcaption>The whole example. Two of six regions have been described. <a href="example/docs/domain/map.html">Open the example map.</a></figcaption>
-  </figure>
-
-  <p>Zoom into a described region to see the states of each thing in it. Tap a move to read the event behind it. The map is built from the files the skill already keeps, so nothing is drawn by hand.</p>
-
-  <figure class="shot">
-    <a href="example/docs/domain/map.html">
-      <picture>
-        <source media="(max-width: 699px) and (prefers-color-scheme: dark)" srcset="site/map-loans-phone-dark.webp" width="780" height="1280">
-        <source media="(max-width: 699px)" srcset="site/map-loans-phone-light.webp" width="780" height="1280">
-        <source media="(prefers-color-scheme: dark)" srcset="site/map-loans-desktop-dark.webp" width="2200" height="1280">
-        <img src="site/map-loans-desktop-light.webp" width="2200" height="1280" loading="lazy" decoding="async" alt="The example map zoomed into the Loans region. A Loan's states are drawn as boxes: on loan, overdue, returned and lost, joined by labelled moves such as borrowed, ran late, renewed, returned and reported lost. The move labelled found, from lost to returned, is selected. The side panel shows that move: one event can do it, a lost Copy turns up, by a Librarian, known from the code only.">
-      </picture>
-    </a>
-    <figcaption>Zoomed into Loans, with the move from lost to returned selected.</figcaption>
+  <figure class="live">
+    <iframe src="example/docs/domain/map.html" title="The example map, live: six regions of an invented library, two of them described" loading="lazy"></iframe>
+    <figcaption>This is the real map, not a picture. Tap Loans to go in, then tap a move. Two of six regions have been described. <a href="example/docs/domain/map.html">Open it full screen.</a></figcaption>
   </figure>
 </section>
 
