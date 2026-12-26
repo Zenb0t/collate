@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>collate: what a code change did to the domain</title>
-<meta name="description" content="A skill for a coding assistant. It keeps a plain-language description of what a system does and shows what a code change did to it: the states, the rules, who may do what.">
+<title>collate: what a code change did to your product's rules</title>
+<meta name="description" content="More code gets merged than anyone reads. collate is a skill for a coding assistant that tells you, after each change, what changed in your product's rules and what needs your decision.">
 <style>
   :root {
     color-scheme: light dark;
@@ -39,6 +39,10 @@
   .entry i { font: italic 1rem/1.4 var(--serif); color: var(--soft); }
   h1 { font: 600 clamp(2.4rem, 9.5vw, 4.1rem)/1.03 var(--serif); letter-spacing: -.022em; margin: 1.4rem 0 1.3rem; max-width: 12em; text-wrap: balance; }
   .lede { font-size: clamp(1.1rem, 3.6vw, 1.25rem); line-height: 1.5; color: var(--soft); max-width: 33rem; }
+  .pains { list-style: none; margin: 0 0 1.2rem; padding: 0; }
+  .pains li { padding: .9rem 0; border-top: 1px solid var(--line); }
+  .pains li:last-child { border-bottom: 1px solid var(--line); }
+  .pains b { display: block; color: var(--ink); font-weight: 600; }
   .lede b { color: var(--ink); font-weight: 600; }
   .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.9rem; }
   .actions a {
@@ -128,8 +132,8 @@
 <header class="wrap">
   <div>
     <p class="entry"><b>collate</b> <i>to compare versions of a text and record where they differ in substance.</i></p>
-    <h1>See what a code change did to the domain</h1>
-    <p class="lede">Git shows which lines changed. <b>collate shows what the change means</b>: the states a thing can be in, the rules that hold, who may do what. It is a skill for a coding assistant. You read one screen.</p>
+    <h1>More code gets merged than anyone reads</h1>
+    <p class="lede">An assistant writes the change and the diff shows which lines moved. It does not say that a lost book can now come back as returned, or that a loan can no longer be renewed. <b>collate says that</b>: after each change, a short list of what changed in your product's rules and what needs your decision.</p>
     <div class="actions">
       <a class="main" href="example/docs/domain/changes/c2d4e6f-loans.html">Open an example change</a>
       <a href="example/docs/domain/map.html">Open the example map</a>
@@ -145,8 +149,18 @@
 <main id="main" class="wrap">
 
 <section>
-  <h2>What you read</h2>
-  <p>After a merge, ask what it did to one area of the system. The answer is a short list of signals: first what needs your decision, then what changed.</p>
+  <h2>The problem</h2>
+  <ul class="pains">
+    <li><b>The spec, the prototype and the code disagree, and nobody knows where.</b> Each was true when it was written. Only the code is true now.</li>
+    <li><b>The assistant made decisions while it wrote.</b> They are in the diff, unmarked, among the renames and the formatting.</li>
+    <li><b>Nothing states what the system does.</b> You do not need to know how it works, only that this should lead to that. Today the one way to find out is to read the code again.</li>
+  </ul>
+  <p>A document about the system would help, until the next merge makes it wrong.</p>
+</section>
+
+<section>
+  <h2>What you get</h2>
+  <p>A plain description of what one area of the system does, kept beside the code, and made true again after every change. What you read is the change to that description: first what needs your decision, then what changed.</p>
   <p>Each signal opens to the statements behind it. Each statement opens to where it was read, in the code and in the documents.</p>
   <p>The page at the top is a real one. Tap a signal there to try it.</p>
 
