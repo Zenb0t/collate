@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>collate: what a code change did to your product's rules</title>
-<meta name="description" content="More code gets merged than anyone reads. collate is a skill for a coding assistant that tells you, after each change, what changed in your product's rules and what needs your decision.">
+<title>collate: diff the domain, not only the code</title>
+<meta name="description" content="We can diff the code. We cannot diff the domain. collate is a skill for a coding assistant that checks how your documents, your code and the last change relate, and shows you where they differ.">
 <style>
   :root {
     color-scheme: light dark;
@@ -34,10 +34,18 @@
 
   /* Hero: a dictionary entry, then the page itself on a phone */
   header { padding-top: clamp(2.5rem, 8vw, 5rem); padding-bottom: clamp(2.5rem, 7vw, 4.5rem); display: grid; gap: 2.5rem; }
-  .entry { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; max-width: 34rem; }
-  .entry b { font: 600 1.05rem/1.4 var(--mono); color: var(--mark); }
-  .entry i { font: italic 1rem/1.4 var(--serif); color: var(--soft); }
-  h1 { font: 600 clamp(2.4rem, 9.5vw, 4.1rem)/1.03 var(--serif); letter-spacing: -.022em; margin: 1.4rem 0 1.3rem; max-width: 12em; text-wrap: balance; }
+  .entry { display: block; margin: 0; max-width: 24rem; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-left: 3px solid var(--mark); border-radius: .5rem; background: var(--card); }
+  .entry p { margin: 0 0 .7rem; } .entry p:last-child { margin: 0; }
+  .entry .word { font: 600 1.5rem/1.2 var(--serif); } .entry .word i { font: italic 400 1rem/1 var(--serif); color: var(--soft); margin-left: .4rem; }
+  .entry .sense { font: 1.08rem/1.5 var(--serif); }
+  .entry .ours { color: var(--soft); font-size: .95rem; line-height: 1.5; border-top: 1px solid var(--line); padding-top: .7rem; }
+  .stmts { list-style: none; margin: 0 0 1.2rem; padding: 0; }
+  .stmts li { padding: .85rem 0; border-top: 1px solid var(--line); }
+  .stmts li:last-child { border-bottom: 1px solid var(--line); }
+  .stmts small { display: block; color: var(--soft); font-size: .85rem; margin-top: .2rem; }
+  .how { display: block; font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin-bottom: .15rem; }
+  .how.open { color: var(--mark); }
+  h1 { font: 600 clamp(2.4rem, 9.5vw, 4.1rem)/1.03 var(--serif); letter-spacing: -.022em; margin: 1.4rem 0 1.3rem; max-width: 13em; text-wrap: balance; }
   .lede { font-size: clamp(1.1rem, 3.6vw, 1.25rem); line-height: 1.5; color: var(--soft); max-width: 33rem; }
   .pains { list-style: none; margin: 0 0 1.2rem; padding: 0; }
   .pains li { padding: .9rem 0; border-top: 1px solid var(--line); }
@@ -116,7 +124,7 @@
     .shot.phone > a { border-radius: 1.5rem; }
   }
   @media (min-width: 56rem) {
-    header { grid-template-columns: minmax(0, 1fr) 19rem; align-items: center; gap: 4rem; }
+    header { grid-template-columns: minmax(0, 1fr) 22rem; align-items: center; gap: 4rem; }
     section { display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: 3rem; padding-top: 1.3rem; }
     section > * { grid-column: 2; }
     section > h2 { grid-column: 1; grid-row: 1; font-size: 1.55rem; margin: 0; }
@@ -131,41 +139,60 @@
 
 <header class="wrap">
   <div>
-    <p class="entry"><b>collate</b> <i>to compare versions of a text and record where they differ in substance.</i></p>
-    <h1>More code gets merged than anyone reads</h1>
-    <p class="lede">An assistant writes the change and the diff shows which lines moved. It does not say that a lost book can now come back as returned, or that a loan can no longer be renewed. <b>collate says that</b>: after each change, a short list of what changed in your product's rules and what needs your decision.</p>
+    <h1>We can diff the code. We cannot diff the domain.</h1>
+    <p class="lede">Coding agents write a lot of code. For the code we have the tools: a diff, tests, review. For the domain we do not. What must always hold is cobbled together from a spec, some tickets and whoever remembers. There is the spec and there is the code, and <b>no defined check of how the two relate</b>.</p>
     <div class="actions">
-      <a class="main" href="example/docs/domain/changes/c2d4e6f-loans.html">Open an example change</a>
-      <a href="example/docs/domain/map.html">Open the example map</a>
+      <a class="main" href="#example">See the example</a>
       <a href="https://github.com/Zenb0t/collate">GitHub</a>
     </div>
   </div>
-  <figure class="live phone">
-    <iframe src="example/docs/domain/changes/c2d4e6f-loans.html" title="The example change page, live: one change to Loans in an invented library, as signals to tap through"></iframe>
-    <figcaption>The real page for one change to an invented library. Tap a signal. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open it full screen.</a></figcaption>
-  </figure>
+  <aside class="entry" aria-label="Dictionary entry for collate">
+    <p class="word">col·late <i>verb</i></p>
+    <p class="sense">To compare texts or statements critically, in order to note where they agree and where they differ.</p>
+    <p class="ours">That is the check. collate is a skill for a coding assistant that does it between what your documents say, what your code does, and what the last change did to both.</p>
+  </aside>
 </header>
 
 <main id="main" class="wrap">
 
-<section>
-  <h2>The problem</h2>
-  <ul class="pains">
-    <li><b>The spec, the prototype and the code disagree, and nobody knows where.</b> Each was true when it was written. Only the code is true now.</li>
-    <li><b>The assistant made decisions while it wrote.</b> They are in the diff, unmarked, among the renames and the formatting.</li>
-    <li><b>Nothing states what the system does.</b> You do not need to know how it works, only that this should lead to that. Today the one way to find out is to read the code again.</li>
-  </ul>
-  <p>A document about the system would help, until the next merge makes it wrong.</p>
+<section id="example">
+  <h2>Take this system</h2>
+  <p>A small public library, invented for this page. <b>Members</b> borrow <b>Copies</b> of <b>Titles</b>. A <b>Loan</b> is a Member having a Copy for a time. A <b>Hold</b> is a place in the queue for a Title with no Copy on the shelf. A <b>Fine</b> is money owed for a late or lost Copy.</p>
+  <p>Everything below was generated for it, and all of it is live on this page. Tap it.</p>
 </section>
 
 <section>
-  <h2>What you get</h2>
-  <p>A plain description of what one area of the system does, kept beside the code, and made true again after every change. What you read is the change to that description: first what needs your decision, then what changed.</p>
-  <p>Each signal opens to the statements behind it. Each statement opens to where it was read, in the code and in the documents.</p>
-  <p>The page at the top is a real one. Tap a signal there to try it.</p>
+  <h2>1. What the system does, in its own words</h2>
+  <p>For each area, the assistant reads the code and the documents and writes down what happens, what must hold and what must never happen. Each statement says how it is known and where it was read. These are four of the Loans area's fourteen.</p>
+  <ul class="stmts">
+    <li><span class="how both">documents and code</span>The Loan is due three weeks after it starts.<small><code>src/loans/start.ts:35-41</code> · lending rules, “Loans run for three weeks.”</small></li>
+    <li><span class="how">code only</span>A Member with an unpaid Fine cannot borrow.<small><code>src/loans/start.ts:14-22</code></small></li>
+    <li><span class="how">code only</span>A Copy is in at most one open Loan.<small><code>db/schema.sql:40-44</code></small></li>
+    <li><span class="how open">open question</span>Is a Loan renewed once, as the lending rules say, or twice, as the code allows?</li>
+  </ul>
+  <p class="note">The last one is the point: where the documents and the code disagree, it is put to you as a decision.</p>
+</section>
 
+<section>
+  <h2>2. The map</h2>
+  <p>The same files draw the whole product on one page. A region is solid where it has been described and dashed where it is only named. Tap Loans to go in, then tap a move between two states.</p>
 
-  <p>The page also draws the states of each thing the change touched, and marks the moves that are new or gone.</p>
+  <figure class="live">
+    <iframe src="example/docs/domain/map.html" title="The example map, live: six regions of an invented library, two of them described" loading="lazy"></iframe>
+    <figcaption>The real map. Two of six regions have been described so far; it fills in as you describe more. <a href="example/docs/domain/map.html">Open it full screen.</a></figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>3. Then the code changes</h2>
+  <p>Someone merges a change: a lost Copy can now be found again, and a Loan cannot be renewed while another Member waits. The description is made true again, and what you read is the difference: what needs your decision first, then what changed.</p>
+
+  <figure class="live narrow">
+    <iframe src="example/docs/domain/changes/c2d4e6f-loans.html" title="The example change page, live: one change to Loans, as signals to tap through" loading="lazy"></iframe>
+    <figcaption>The real page for that change. Tap a signal to open the statements behind it, then a statement to see where it was read. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open it full screen.</a></figcaption>
+  </figure>
+
+  <p>It also shows what the change did to each thing's states. Here a Loan gained a move it did not have.</p>
 
   <figure class="diagram">
     <svg viewBox="0 0 400 236" role="img" aria-label="A Loan's states. Borrowed makes it on loan. On loan can run late to overdue, be renewed back, be returned, or be reported lost. Overdue can also be returned or reported lost. New in this change: a lost Loan can become returned when the Copy is found.">
@@ -188,17 +215,7 @@
     <figcaption>A Loan's states after the change. The green move did not exist before.</figcaption>
   </figure>
 
-  <p class="note">The page is one HTML file. It works on a phone and makes no network requests.</p>
-</section>
-
-<section>
-  <h2>The map</h2>
-  <p>The map puts the whole product on one page you can zoom. Each region is a block: solid where it has been described, dashed where it is only named. Arrows show where regions meet, and the side panel lists what is worth a look across them.</p>
-
-  <figure class="live">
-    <iframe src="example/docs/domain/map.html" title="The example map, live: six regions of an invented library, two of them described" loading="lazy"></iframe>
-    <figcaption>This is the real map, not a picture. Tap Loans to go in, then tap a move. Two of six regions have been described. <a href="example/docs/domain/map.html">Open it full screen.</a></figcaption>
-  </figure>
+  <p class="note">This repeats with every change. The description is committed with the code, so a pull request shows the domain difference beside the code difference.</p>
 </section>
 
 <section>
@@ -226,16 +243,9 @@ cp -r collate/collate &lt;your-repo&gt;/.claude/skills/</code></pre>
 </section>
 
 <section>
-  <h2>How far to trust it</h2>
-  <p>We measured it on four large changes in four open-source projects. A separate, strict model scored each one against a fixed list of real changes.</p>
-  <ul class="facts">
-    <li><b>19 in 20</b><span>About 19 in 20 of the listed changes were stated after the second reader. A writer alone stated about 4 in 5.</span></li>
-    <li><b>1 in 12</b><span>About 1 statement in 12 was still wrong somewhere after the second reader, nearly always by being broader than the code. For a writer alone it was about 3 in 10.</span></li>
-    <li><b>500k tokens</b><span>Roughly what it costs to update one area after a large change: one writer and one second reader. Nearly all of it is reading code.</span></li>
-    <li><b>Read, not run</b><span>Everything is read from the code. A statement about what a framework or a database will do is a reading until someone tries it.</span></li>
-  </ul>
+  <h2>What it is not</h2>
+  <p>Everything is read from the code, not run. A statement about what a framework or a database will do is a reading until someone tries it.</p>
   <p class="limit">It directs your attention. It is not a gate: an empty list of signals does not prove that nothing changed.</p>
-  <p>Whether the signals help a person decide faster has not been measured.</p>
 </section>
 
 <section>
