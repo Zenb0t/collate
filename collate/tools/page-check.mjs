@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Opens a built page in headless Chromium and taps every signal and every diagram label.
-// Usage: node page-check.mjs docs/domain/changes/<to>-<area>.html
+// Opens a built page in headless Chromium at phone and desktop size. On a change page it taps every signal and
+// diagram label; on the map it opens every address, searches, reloads, goes back and measures the diagrams.
+// Usage: node page-check.mjs <docs/domain/map.html or docs/domain/changes/<to>-<area>.html>
 // Needs Playwright with Chromium (npx playwright install chromium). Without it, say the page was not seen.
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -12,71 +13,116 @@ let chromium;
 // `require` finds a globally installed Playwright (NODE_PATH); `import` alone does not.
 try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch { console.error("Playwright is not installed: the page was not seen."); process.exit(3); }
 
-/** The map: tap every region, thing, arrow, link and row; the panel must never show a value that failed to print. */
+/** Runs in the page: opens every address the panel links to, and reports what is wrong with any of them. */
+async function visitAll() {
+  const side = document.getElementById("side"), seen = new Set([""]), queue = [""], wrong = [];
+  const open = (address) => new Promise((done) => {
+    if (location.hash === address || (!address && location.hash.length < 2)) return done();
+    addEventListener("hashchange", () => done(), { once: true });
+    location.hash = address;
+  });
+  while (queue.length > 0) {
+    const address = queue.shift();
+    await open(address);
+    const text = side.textContent;
+    if (/\[object|undefined|NaN/.test(text)) wrong.push(`${address || "home"} shows a value that failed to print`);
+    if (address && text.includes("Not on this map")) wrong.push(`${address} leads nowhere`);
+    for (const link of side.querySelectorAll('a[href^="#"]')) {
+      const next = link.getAttribute("href").replace(/^#$/, "");
+      if (!seen.has(next)) { seen.add(next); queue.push(next); }
+    }
+  }
+  await open("");
+  return { visited: seen.size, wrong };
+}
+
+/** Runs in the page: links drawn across a region that is not one of their two ends. */
+function linksAcrossRegions() {
+  const boxes = [...document.querySelectorAll(".region")].map((region) => ({ x: region.offsetLeft, y: region.offsetTop, r: region.offsetLeft + region.offsetWidth, b: region.offsetTop + region.offsetHeight }));
+  return [...document.querySelectorAll("#wires path")].filter((path) => {
+    for (let along = 0; along < path.getTotalLength(); along += 12) {
+      const { x, y } = path.getPointAtLength(along);
+      if (boxes.some((box) => x > box.x + 6 && x < box.r - 6 && y > box.y + 6 && y < box.b - 6)) return true;
+    }
+    return false;
+  }).length;
+}
+
+/** The map: every address opens, search finds what the files hold, views can be shared and left, and text can be read. */
 async function checkMap(page, name) {
   const requests = [];
   page.on("request", (request) => { if (!request.url().startsWith("file:")) requests.push(request.url()); });
-  const panelBroken = async (what) => {
-    const text = await page.innerText("#side");
-    if (text.includes("[object") || text.includes("undefined") || text.includes("NaN")) problems.push(`${name}: the panel shows a broken value after ${what}`);
-    if (text.trim().length === 0) problems.push(`${name}: the panel is empty after ${what}`);
-  };
-  const tapAll = async (selector, what, prepare) => {
-    const count = await page.locator(selector).count();
-    for (let i = 0; i < count; i++) {
-      if (prepare) await prepare();
-      const failed = await page.locator(selector).nth(i).evaluate((node) => { node.dispatchEvent(new MouseEvent("click", { bubbles: true })); return false; }).catch(() => true);
-      if (failed) problems.push(`${name}: ${what} ${i + 1} cannot be tapped`);
-      await panelBroken(`${what} ${i + 1}`);
-    }
-    return count;
-  };
-  const home = () => page.locator("#all").click();
-  // With the whole map in view, every region's name must be readable in full inside its block.
-  await page.waitForTimeout(600);
+  const problem = (text) => problems.push(`${name}: ${text}`);
+  const settle = () => page.waitForTimeout(550);
+  const heading = () => page.locator("#side h1").innerText();
+  const search = async (text) => { await page.fill("#q", text); return page.locator("#side").innerText(); };
+  await settle();
+
   const cut = await page.locator("button.over").evaluateAll((blocks) => blocks.filter((block) => {
-    const label = block.firstElementChild, outer = block.getBoundingClientRect(), inner = label.getBoundingClientRect();
-    return label.scrollWidth > label.clientWidth + 1 || inner.right > outer.right + 1 || inner.bottom > outer.bottom + 1;
+    const label = block.firstElementChild, outer = block.getBoundingClientRect(), lines = [...block.children].map((line) => line.getBoundingClientRect());
+    return label.scrollWidth > label.clientWidth + 1 || lines.some((line) => line.right > outer.right + 1 || line.bottom > outer.bottom + 1);
   }).map((block) => block.firstElementChild.textContent));
-  if (cut.length > 0) problems.push(`${name}: region names cut off in the whole-map view: ${cut.join(", ")}`);
-  const counts = {
-    regions: await tapAll("button.over", "region", home),
-    arrows: await tapAll("g.arr", "arrow"),
-    links: await tapAll("button.join", "link"),
-    things: await tapAll(".card h3 button", "thing"),
-    events: await tapAll(".evs button", "event"),
-    chips: await tapAll(".chips button", "word or move group"),
-  };
-  await home();
-  const rows = await page.locator("#side button.row").count();
-  for (let i = 0; i < rows; i++) { await home(); await page.locator("#side button.row").nth(i).click(); await panelBroken(`home row ${i + 1}`); }
-  // An arrow's label must be the thing under a real tap at its centre, once its card is in view.
-  await home();
-  const things = await page.locator(".card h3 button").count();
-  let covered = 0;
+  if (cut.length > 0) problem(`text cut off in the whole-map view of: ${cut.join(", ")}`);
+  const across = await page.evaluate(linksAcrossRegions);
+  if (across > 0) problem(`${across} links are drawn across a region`);
+
+  const { visited, wrong } = await page.evaluate(visitAll);
+  for (const line of wrong.slice(0, 10)) problem(line);
+
+  // Search: every cited file and a sample of ids are found, and finding nothing is never shown as a clean bill.
+  const { files, refs } = await page.evaluate(() => self.__map);
+  for (const file of files.slice(0, 40)) if (!(await search(file)).includes("Files (")) problem(`search does not find the file ${file}`);
+  for (const ref of refs.filter((_, i) => i % Math.ceil(refs.length / 20) === 0)) if (!(await search(ref)).includes("Rules and moves (1)")) problem(`search does not find ${ref}`);
+  if (!(await search("zzzz")).includes("Nothing here names it")) problem("a search that finds nothing does not say so");
+  await page.fill("#q", "");
+
+  // Opening a region from the map gives an address that survives a reload, and the browser's Back leaves it.
+  const home = await heading();
+  const shown = await page.locator("button.over").first().click({ timeout: 5000 }).then(() => true, () => false);
+  if (!shown) { problem("after every address was opened, the whole map no longer shows its regions"); return; }
+  await settle();
+  const opened = await heading();
+  if (opened === home) problem("a region cannot be opened from the map");
+  await page.reload();
+  await settle();
+  if ((await heading()) !== opened) problem("reloading an opened region loses the place");
+  await page.goBack();
+  await settle();
+  if ((await heading()) !== home) problem("the browser's Back does not return to the whole map");
+
+  // Diagrams: text of at least 11 pixels once a thing is open, and a tap on a label reaches that label.
+  const cards = page.locator(".card"), things = await cards.count();
   for (let i = 0; i < things; i++) {
-    await page.locator(".card h3 button").nth(i).evaluate((node) => node.click());
-    await page.waitForTimeout(500);
-    covered += await page.locator(".card").nth(i).evaluate((card) => [...card.querySelectorAll("g.arr")].filter((arrow) => {
-      const box = arrow.querySelector("rect.p").getBoundingClientRect(), top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
-      const inView = box.x >= 0 && box.y >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
-      return inView && !arrow.contains(top);
-    }).length);
+    const thing = await cards.nth(i).locator("h3").textContent();
+    await page.evaluate((address) => { location.hash = address; }, `#name/${encodeURIComponent(thing)}`);
+    await settle();
+    const { smallest, covered } = await cards.nth(i).evaluate((card) => {
+      const texts = [...card.querySelectorAll("svg text")], pane = document.getElementById("map").getBoundingClientRect();
+      const hidden = [...card.querySelectorAll(".arr")].filter((arrow) => {
+        const box = arrow.querySelector(".p").getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+        const top = document.elementFromPoint(x, y);
+        return x > pane.left && x < pane.right && y > pane.top && y < pane.bottom && !arrow.contains(top) && !top?.closest("#ctl");
+      });
+      const scale = card.getBoundingClientRect().width / card.offsetWidth;
+      return { smallest: Math.min(...texts.map((text) => parseFloat(getComputedStyle(text).fontSize) * scale)), covered: hidden.length };
+    });
+    if (smallest < 11) problem(`${thing}: diagram text is ${smallest.toFixed(1)} pixels`);
+    if (covered > 0) problem(`${thing}: ${covered} arrow labels are covered by something else`);
   }
-  if (covered > 0) problems.push(`${name}: ${covered} arrow labels are covered by something else`);
-  if (requests.length > 0) problems.push(`${name}: the page asked the network for ${requests[0]}`);
-  console.log(`${name}: ${Object.entries(counts).map(([key, n]) => `${n} ${key}`).join(", ")}, ${rows} home rows`);
+  if (requests.length > 0) problem(`the page asked the network for ${requests[0]}`);
+  console.log(`${name}: ${visited} addresses, ${files.length} files, ${refs.length} rules and moves, ${things} diagrams`);
 }
 
 const browser = await chromium.launch();
 const problems = [];
-for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["desktop", { width: 1100, height: 900 }]]) {
+/** Opens the page at one size and checks it as a map or as a change page. */
+async function checkAt(name, viewport) {
   const page = await (await browser.newContext({ viewport })).newPage();
   page.on("pageerror", (error) => problems.push(`${name}: script error: ${error.message}`));
   await page.goto(pathToFileURL(resolve(target)).href);
   if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) problems.push(`${name}: the page scrolls sideways`);
 
-  if (await page.$("#map")) { await checkMap(page, name); continue; }
+  if (await page.$("#map")) { await checkMap(page, name); return; }
   const signals = await page.$$("button.signal");
   for (const [i, signal] of signals.entries()) {
     const expects = Number(((await signal.$eval(".n", (n) => n.textContent).catch(() => "0")).match(/\d+/) ?? ["0"])[0]);
@@ -101,6 +147,7 @@ for (const [name, viewport] of [["phone", { width: 390, height: 844 }], ["deskto
   if (clipped > 0) problems.push(`${name}: ${clipped} diagrams have a state outside the view`);
   console.log(`${name}: ${signals.length} signals, ${labels.length} labels, ${groups.length} groups of undrawn moves`);
 }
+await Promise.all([checkAt("phone", { width: 390, height: 844 }), checkAt("desktop", { width: 1100, height: 900 })]);
 await browser.close();
 for (const line of problems) console.log(`problem: ${line}`);
 console.log(`${problems.length} problems`);
