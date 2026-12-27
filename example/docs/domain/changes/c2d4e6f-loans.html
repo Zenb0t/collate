@@ -6,22 +6,22 @@
 <title>Domain diff</title>
 <style>
   :root {
-    --bg: #fbfaf7; --panel: #ffffff; --ink: #1d1c1a; --muted: #6a675f; --line: #e2dfd6;
-    --added: #1f7a4d; --changed: #8a5a00; --removed: #a3342c; --decide: #a3342c; --decide-bg: #fbeeec;
-    --chip: #efede6;
+    --bg: #ffffff; --panel: #ffffff; --ink: #000000; --muted: #555555; --line: #d4d4d4;
+    --added: #4a6b00; --changed: #000000; --removed: #000000; --decide: #4a6b00; --decide-bg: #f1f7dc;
+    --chip: #f2f2f2;
   }
   /* Dark when the system asks for it, unless the viewer set data-theme on the root; data-theme wins either way. */
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #161614; --panel: #1f1f1c; --ink: #eceae3; --muted: #a09c91; --line: #34332e;
-      --added: #6fcf9b; --changed: #e0b25a; --removed: #f08a80; --decide: #f08a80; --decide-bg: #2c1d1b;
-      --chip: #2a2925;
+      --bg: #000000; --panel: #0c0c0c; --ink: #ffffff; --muted: #a8a8a8; --line: #3a3a3a;
+      --added: #a4d21a; --changed: #ffffff; --removed: #ffffff; --decide: #a4d21a; --decide-bg: #1a2300;
+      --chip: #1a1a1a;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #161614; --panel: #1f1f1c; --ink: #eceae3; --muted: #a09c91; --line: #34332e;
-    --added: #6fcf9b; --changed: #e0b25a; --removed: #f08a80; --decide: #f08a80; --decide-bg: #2c1d1b;
-    --chip: #2a2925;
+    --bg: #000000; --panel: #0c0c0c; --ink: #ffffff; --muted: #a8a8a8; --line: #3a3a3a;
+    --added: #a4d21a; --changed: #ffffff; --removed: #ffffff; --decide: #a4d21a; --decide-bg: #1a2300;
+    --chip: #1a1a1a;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
@@ -36,7 +36,7 @@
   .signal { display: block; width: 100%; background: var(--panel); border: 1px solid var(--line);
             border-radius: .6rem; padding: .7rem .85rem; margin: 0 0 .5rem; }
   div.signal { cursor: default; }
-  .signal.decide { border-color: var(--decide); background: var(--decide-bg); }
+  .signal.decide { border: 2px solid var(--decide); background: var(--decide-bg); }
   .signal .n { color: var(--muted); font-size: .85rem; white-space: nowrap; }
   .signal .row { display: flex; gap: .75rem; justify-content: space-between; align-items: baseline; }
   .why { color: var(--muted); font-size: .9rem; margin: .2rem 0 0; }

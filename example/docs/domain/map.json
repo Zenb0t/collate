@@ -30,5 +30,9 @@
    ]
   }
  ],
- "wide": []
+ "wide": [],
+ "grid": {
+  "areas": "\"holds loans fines\" \"members catalogue outside\"",
+  "columns": "1200px 1200px 760px"
+ }
 }

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Domain map</title>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171b);--ink:light-dark(#16181d,#f0eee8);--mute:light-dark(#5d626c,#a5aab4);--line:light-dark(#c9cdd5,#3c414b);--card:light-dark(#ffffff,#1d2026);
---bad:light-dark(#b3261e,#ff9b91);--sel:light-dark(#16181d,#ffffff)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#555555,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--card:light-dark(#ffffff,#0c0c0c);
+--c:light-dark(#8db600,#4a6200);--sel:light-dark(#000000,#ffffff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -62,10 +62,10 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
 .row{display:block;width:100%;padding:11px 0;border-bottom:1px solid var(--line)}
 .row .mute{display:block;margin-top:2px}.row b{font-weight:650}
 .num{display:inline-block;background:var(--ink);color:var(--bg);border-radius:12px;min-width:24px;padding:0 7px;text-align:center;font-size:13px;font-weight:700;margin-inline-end:8px}
-.tag{font-size:13px;color:var(--mute);display:block}.tag b{color:var(--bad);font-weight:650}
+.tag{font-size:13px;color:var(--mute);display:block}.tag b{color:var(--ink);font-weight:700}
 .ev{font-size:14px;color:var(--mute);margin-top:7px;overflow-wrap:anywhere}.ev code{color:var(--ink);font-size:13px}
-.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.key span::before{content:"";display:inline-block;width:18px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px;background:light-dark(#8fcdf0,#1c5678)}
-.key .h::before{background:repeating-linear-gradient(115deg,light-dark(#f6b9c8,#6e2f44) 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px light-dark(#f6b9c8,#6e2f44)}.key .n::before{background:none;border:2px dashed var(--mute)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.key span::before{content:"";display:inline-block;width:18px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px;background:var(--c)}
+.key .h::before{background:repeating-linear-gradient(115deg,var(--c) 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px var(--c)}.key .n::before{background:none;border:2px dashed var(--mute)}
 @media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:45dvh minmax(0,1fr)}#side{border-inline-start:0;border-top:1px solid var(--line);padding:14px 16px 40px}#side h1{font-size:28px}#ctl{right:8px;bottom:8px}#ctl button{height:40px;min-width:40px;padding:0 12px}}
 @media(max-width:820px){.narrow .over .subt{display:none}.narrow .over b{font-size:calc(10px*var(--k,1))!important;overflow-wrap:normal;letter-spacing:-.02em}.narrow .over{padding-inline:calc(3px*var(--k,1))!important}}
 @media(prefers-reduced-motion:reduce){.near{transition:none}}
@@ -87,7 +87,6 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const PLACE=DATA.places||{};
 // Things that can go almost anywhere: only these arrows are drawn, every other move is a button under the picture.
 const DRAW=DATA.draw||{}, WIDE=new Set(DATA.wide||[]), HOME=DATA.home||{}, WHERE=DATA.where||{}, CUT=DATA.names||{};
-const HUES=[['#8fcdf0','#1c5678'],['#f6b9c8','#6e2f44'],['#f7cf4d','#6d5510'],['#ff9d6e','#87401f'],['#b9dca6','#36562a'],['#cdbdf2','#4a3b78']];
 const label=x=>CUT[x]||nice(x);
 
 const REG={},IDX={},THINGS=[];
@@ -143,7 +142,7 @@ for(const r of DATA.regions){
   if(ts.length)near.append(h('div',{class:'cards'},ts.map(t=>t.card=h('div',{class:'card'},h('h3',{},h('button',{class:'lnk',on:()=>openThing(t)},t.name)),diagram(t),others(t)))));
   if(a)near.append(h('div',{class:'box'},h('h3',{},'What happens here'),h('div',{class:'evs'},a.events.map(e=>h('button',{on:()=>showEvent(e)},e.when)))));
   near.append(h('div',{class:'chips'},terms.map(t=>h('button',{on:()=>showTerm(t,r)},t.n))));
-  r.el=h('section',{class:'region'+(a?' done':r.partial?' half':''),style:`grid-area:${r.id};--c:light-dark(${HUES[DATA.regions.indexOf(r)%HUES.length]})`},near,
+  r.el=h('section',{class:'region'+(a?' done':r.partial?' half':''),style:`grid-area:${r.id}`},near,
     h('button',{class:'over','aria-label':'Open '+r.name,on:()=>openRegion(r)},h('b',{},r.name),h('span',{class:'subt'},r.sub),h('i',{class:'names'},(ts.length?ts.map(t=>t.name):terms.slice(0,5).map(t=>t.n)).map(x=>h('span',{class:'t'},x)))));
   world.append(r.el);
 }
@@ -152,13 +151,17 @@ const wires=s('svg',{id:'wires'});world.append(wires);
 function drawLinks(){
   wires.replaceChildren();
   DATA.links.forEach((l,i)=>{
-    const a=REG[l.from].el,b=REG[l.to].el,B=e=>({x:e.offsetLeft,y:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight}),p=B(a),q=B(b);let x1,y1,x2,y2;
-    if(p.r<q.x||q.r<p.x){const top=Math.max(p.y,q.y);y1=y2=top+(Math.min(p.b,q.b)-top)*.72;[x1,x2]=p.r<q.x?[p.r,q.x]:[p.x,q.r]}
-    else{x1=x2=(Math.max(p.x,q.x)+Math.min(p.r,q.r))/2;[y1,y2]=p.b<q.y?[p.b,q.y]:[p.y,q.b]}
-    const L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,t=26;
-    wires.append(s('path',{d:`M${x1} ${y1}L${x2} ${y2}M${x2-ux*t-uy*t*.6} ${y2-uy*t+ux*t*.6}L${x2} ${y2}L${x2-ux*t+uy*t*.6} ${y2-uy*t-ux*t*.6}`}));
+    const a=REG[l.from].el,b=REG[l.to].el,B=e=>({x:e.offsetLeft,y:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight}),p=B(a),q=B(b);let x1,y1,x2,y2,elbow=null;
+    const beside=p.r<q.x||q.r<p.x,stacked=p.b<q.y||q.b<p.y;
+    // Two links between the same regions, one each way, sit at different places along the shared side.
+    const back=DATA.links.findIndex(o=>o.from===l.to&&o.to===l.from),at=back>=0&&back<i?.4:.72;
+    if(beside&&stacked){const right=q.x>p.r;x1=right?p.r-80:p.x+80;x2=right?q.x+80:q.r-80;[y1,y2]=p.b<q.y?[p.b,q.y]:[p.y,q.b];elbow=q.y>p.b?y2-75:y2+75}
+    else if(beside){const top=Math.max(p.y,q.y);y1=y2=top+(Math.min(p.b,q.b)-top)*at;[x1,x2]=p.r<q.x?[p.r,q.x]:[p.x,q.r]}
+    else{const left=Math.max(p.x,q.x);x1=x2=left+(Math.min(p.r,q.r)-left)*(at-.22);[y1,y2]=p.b<q.y?[p.b,q.y]:[p.y,q.b]}
+    const fy=elbow??y1,fx=elbow==null?x1:x2,L=Math.hypot(x2-fx,y2-fy),ux=(x2-fx)/L,uy=(y2-fy)/L,t=26;
+    wires.append(s('path',{d:`M${x1} ${y1}${elbow==null?'':`V${elbow}H${x2}`}L${x2} ${y2}M${x2-ux*t-uy*t*.6} ${y2-uy*t+ux*t*.6}L${x2} ${y2}L${x2-ux*t+uy*t*.6} ${y2-uy*t-ux*t*.6}`}));
     if(!l.el){l.el=h('button',{class:'join','aria-label':l.from+' '+l.text+' '+l.to,on:()=>{showLink(l,i)}},h('em',{},String(i+1)),h('span',{},l.text));world.append(l.el)}
-    l.el.style.left=(x1+x2)/2+'px';l.el.style.top=(y1+y2)/2+'px';
+    l.el.style.left=(x1+x2)/2+'px';l.el.style.top=(elbow??(y1+y2)/2)+'px';
   });
 }
 
@@ -207,7 +210,7 @@ function home(){
     h('div',{class:'key'},h('span',{},'Described'),h('span',{class:'h'},'Partly'),h('span',{class:'n'},'Only named')),
     h('p',{class:'mute'},'Tap a region to go in. Pinch, scroll or drag to move.'),
     sect('Worth a look',DATA.findings.map(f=>nav(f.text,null,()=>showFinding(f)))),
-    sect('Where regions meet',DATA.links.map((l,i)=>nav(`${REG[l.from].name} → ${REG[l.to].name}`,l.text,()=>showLink(l,i),i+1))),
+    sect('Where regions meet',DATA.links.map((l,i)=>nav(`${REG[l.from].name} → ${REG[l.to].name}`,l.why||l.text,()=>showLink(l,i),i+1))),
     sect('Go to',DATA.regions.map(r=>nav(r.name,r.sub,()=>openRegion(r)))),
     h('h2',{},'What this is true of'),h('p',{class:'mute'},Object.values(DATA.areas).map(a=>`${a.area}: ${a.commit}`).join(' · ')+'. '+(DATA.foot||'')+' Read from code, not run.'));
   q.addEventListener('input',()=>{const w=q.value.trim().toLowerCase();rest.hidden=w.length>1;out.replaceChildren();if(w.length<2)return;
@@ -222,7 +225,7 @@ function openRegion(r){mark();fit(box(r.el),{min:map.clientWidth<700?.44:.45});
   const st=a?all(a):[];
   show(()=>openRegion(r),h('h1',{},r.name),h('p',{},a?`${a.area}, as of ${a.commit}. ${plural(st.length,'rule')}.`:r.partial||'Only named so far. The words below come from the glossary; nobody has read how this part behaves.'),
     sect('Things with states',ts.map(t=>nav(t.name,t.meaning,()=>openThing(t)))),
-    sect('Meets',links.map(([l,i])=>nav(`${REG[l.from].name} → ${REG[l.to].name}`,l.text,()=>showLink(l,i),i+1))),
+    sect('Meets',links.map(([l,i])=>nav(`${REG[l.from].name} → ${REG[l.to].name}`,l.why||l.text,()=>showLink(l,i),i+1))),
     a?[sect(`Document and code disagree (${st.filter(x=>x.status==='contradicted').length})`,st.filter(x=>x.status==='contradicted').map(x=>rule(x,r.area))),
       sect('Looks unintended',st.filter(x=>x.suspect&&x.status!=='contradicted').map(x=>rule(x,r.area))),
       sect('What happens here',a.events.map(e=>nav(e.when,e.who,()=>showEvent(e)))),

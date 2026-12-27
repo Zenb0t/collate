@@ -5,131 +5,134 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>collate: diff the domain, not only the code</title>
-<meta name="description" content="We can diff the code. We cannot diff the domain. collate is a skill for a coding assistant that checks how your documents, your code and the last change relate, and shows you where they differ.">
+<meta name="description" content="We can diff the code. We cannot diff the domain. collate is a skill for a coding assistant that compares what your documents say with what your code does, and shows what each change did to both.">
+<link rel="preload" href="fonts/literata-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+  @font-face { font-family: "Literata"; font-weight: 200 900; font-display: swap; src: url("fonts/literata-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Literata"; font-weight: 200 900; font-style: italic; font-display: swap; src: url("fonts/literata-italic-latin.woff2") format("woff2"); }
+
   :root {
     color-scheme: light dark;
-    --paper: #ffffff; --ink: #000000; --soft: #555555; --line: #e2e2e2; --rule: #000000; --card: #ffffff;
-    --apple: #8db600; --mark: #4a6b00; --add: #4a6b00; --code: #f2f2f2; --shade: 0 1px 2px rgb(0 0 0 / .06), 0 12px 32px -12px rgb(0 0 0 / .2);
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, "Times New Roman", serif;
+    --paper: light-dark(#ffffff, #000000);
+    --ink: light-dark(#000000, #ffffff);
+    --soft: light-dark(#555555, #a8a8a8);
+    --line: light-dark(#d9d9d9, #333333);
+    --code: light-dark(#f2f2f2, #1a1a1a);
+    --apple: #8db600;
+    --region: light-dark(#8db600, #4a6200);
+    --green: light-dark(#4a6b00, #a4d21a);
+    --tint: light-dark(#f1f7dc, #1a2300);
+    --serif: "Literata", Georgia, serif;
     --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #000000; --ink: #ffffff; --soft: #a8a8a8; --line: #2c2c2c; --rule: #ffffff; --card: #0c0c0c;
-      --apple: #8db600; --mark: #a4d21a; --add: #a4d21a; --code: #1a1a1a; --shade: 0 1px 2px rgb(0 0 0 / .4), 0 12px 32px -12px rgb(0 0 0 / .7);
-    }
-  }
+
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
   body { margin: 0; background: var(--paper); color: var(--ink); font: 1.0625rem/1.6 var(--sans); }
-  .wrap { max-width: 68rem; margin-inline: auto; padding-inline: clamp(1.15rem, 4.5vw, 2.5rem); }
-  p { margin: 0 0 1rem; max-width: 40rem; }
-  a { color: var(--mark); text-underline-offset: .18em; }
-  a:hover { text-decoration-thickness: 2px; }
-  :focus-visible { outline: 3px solid var(--apple); outline-offset: 3px; border-radius: .2rem; }
-  .skip { position: absolute; left: -999rem; top: .5rem; background: var(--card); padding: .5rem .8rem; }
+  .wrap { max-width: 67rem; margin-inline: auto; padding-inline: clamp(1.15rem, 4.5vw, 2.5rem); }
+  ::selection { background: var(--apple); color: #000; }
+  :focus-visible { outline: 3px solid var(--green); outline-offset: 3px; }
+  .skip { position: absolute; left: -999rem; top: .5rem; background: var(--paper); padding: .5rem .8rem; }
   .skip:focus { left: .5rem; z-index: 1; }
 
-  /* Hero: a dictionary entry, then the page itself on a phone */
-  header { padding-top: clamp(2.5rem, 8vw, 5rem); padding-bottom: clamp(2.5rem, 7vw, 4.5rem); display: grid; gap: 2.5rem; }
-  .entry { display: block; margin: 0; max-width: 24rem; padding: 1.3rem 1.4rem; border: 1px solid var(--line); border-left: 3px solid var(--apple); border-radius: .5rem; background: var(--card); }
-  .entry p { margin: 0 0 .7rem; } .entry p:last-child { margin: 0; }
-  .entry .word { font: 600 1.5rem/1.2 var(--serif); } .entry .word i { font: italic 400 1rem/1 var(--serif); color: var(--soft); margin-left: .4rem; }
-  .entry .sense { font: 1.08rem/1.5 var(--serif); }
-  .entry .ours { color: var(--soft); font-size: .95rem; line-height: 1.5; border-top: 1px solid var(--line); padding-top: .7rem; }
-  .stmts { list-style: none; margin: 0 0 1.2rem; padding: 0; }
-  .stmts li { padding: .85rem 0; border-top: 1px solid var(--line); }
-  .stmts li:last-child { border-bottom: 1px solid var(--line); }
-  .stmts small { display: block; color: var(--soft); font-size: .85rem; margin-top: .2rem; }
-  .how { display: block; font-size: .72rem; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: var(--soft); margin-bottom: .15rem; }
-  .how.open { color: var(--mark); }
-  h1 { font: 600 clamp(2.4rem, 9.5vw, 4.1rem)/1.03 var(--serif); letter-spacing: -.022em; margin: 1.4rem 0 1.3rem; max-width: 13em; text-wrap: balance; }
-  .lede { font-size: clamp(1.1rem, 3.6vw, 1.25rem); line-height: 1.5; color: var(--soft); max-width: 33rem; }
-  .pains { list-style: none; margin: 0 0 1.2rem; padding: 0; }
-  .pains li { padding: .9rem 0; border-top: 1px solid var(--line); }
-  .pains li:last-child { border-bottom: 1px solid var(--line); }
-  .pains b { display: block; color: var(--ink); font-weight: 600; }
-  .lede b { color: var(--ink); font-weight: 600; }
-  .actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.9rem; }
-  .actions a {
-    display: inline-flex; align-items: center; min-height: 2.9rem; padding: .55rem 1.05rem; border-radius: .4rem;
-    border: 1px solid var(--rule); color: var(--ink); text-decoration: none; font-weight: 600; font-size: .98rem;
-  }
-  .actions a.main { background: var(--apple); color: #000; border-color: var(--apple); }
-  .actions a:hover { border-color: var(--mark); color: var(--mark); }
-  .actions a.main:hover { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  p { margin: 0 0 1rem; max-width: 40rem; text-wrap: pretty; }
+  a { color: var(--green); text-underline-offset: .18em; }
+  a:hover { text-decoration-thickness: 2px; }
+  h1, h2 { font-family: var(--serif); font-weight: 600; text-wrap: balance; }
+  h1 { font-size: clamp(2.3rem, 7.2vw, 4.75rem); line-height: 1.06; letter-spacing: -.03em; margin: 0 0 1.6rem; }
+  h1 span { display: block; }
+  h2 { font-size: clamp(1.7rem, 4.6vw, 2.35rem); line-height: 1.15; letter-spacing: -.018em; margin: 0 0 1rem; }
+  h3 { font: 600 1.0625rem/1.4 var(--sans); margin: 0 0 .6rem; }
+  code { font: .88em var(--mono); overflow-wrap: anywhere; }
+  mark { background: var(--apple); color: #000; padding: 0 .16em; }
+  small { font-size: .875rem; line-height: 1.5; color: var(--soft); }
+
+  header { padding-block: clamp(2.5rem, 8vw, 5.5rem) clamp(3rem, 7vw, 5rem); }
+  .lede { font-size: clamp(1.1rem, 2.4vw, 1.25rem); line-height: 1.5; }
+
+  /* The definition: the turn from the problem to the tool */
+  .entry { margin: clamp(2.2rem, 5vw, 3.2rem) 0 1.8rem; padding-block: 1.6rem .6rem; border-top: 1px solid var(--ink); }
+  .entry dfn { font: 600 1.25rem/1.3 var(--serif); }
+  .entry i { font: italic 400 1.1rem/1.3 var(--serif); color: var(--soft); margin-left: .3rem; }
+  .entry .sense { font: 400 clamp(1.35rem, 3.6vw, 2rem)/1.35 var(--serif); letter-spacing: -.01em; max-width: 27em; margin: .4rem 0 1.1rem; }
+
+  .command { display: flex; max-width: 34rem; border: 1px solid var(--ink); margin: 0 0 1rem; }
+  .command code { flex: 1; min-width: 0; padding: .8rem 1rem; font-size: clamp(.82rem, 3.4vw, 1rem); }
+  .command button { flex: none; min-width: 5.5rem; min-height: 2.9rem; border: 0; border-left: 1px solid var(--ink); background: var(--apple); color: #000; font: 600 .95rem var(--sans); cursor: pointer; }
+  .command button:hover { background: var(--ink); color: var(--paper); }
+  .command button[hidden] { display: none; }
+
+  section { border-top: 1px solid var(--ink); padding-block: 1.8rem clamp(3.2rem, 8vw, 5.5rem); }
+  section > :last-child { margin-bottom: 0; }
+
+  /* Two texts side by side, the difference marked */
+  .collation { margin: 2rem 0 0; }
+  .texts { display: grid; border: 1px solid var(--ink); }
+  .texts > div { padding: clamp(1.2rem, 3.5vw, 2rem); }
+  .texts > div + div { border-top: 1px solid var(--ink); }
+  .texts h3 { margin: 0; }
+  .texts blockquote { font: 400 clamp(1.5rem, 4.4vw, 2.2rem)/1.3 var(--serif); letter-spacing: -.012em; margin: .9rem 0 1.1rem; }
+  .collation figcaption { margin-top: 1rem; max-width: 40rem; }
+
+  .statements { list-style: none; margin: 1.6rem 0 0; padding: 0; }
+  .statements li { display: grid; gap: .3rem 2.5rem; padding: 1rem 0; border-top: 1px solid var(--line); }
+  .statements b { font-weight: 600; }
+  .statements small { display: block; }
+  .statements small b { color: var(--ink); }
+
+  .change { display: grid; gap: 2rem 3rem; margin: 1.8rem 0 2rem; }
+  .change h3:not(:first-child) { margin-top: 1.6rem; }
+  details { border: 1px solid var(--line); margin-bottom: .6rem; }
+  details.decide { border: 2px solid var(--green); background: var(--tint); }
+  summary { display: flex; gap: 1rem; justify-content: space-between; padding: .85rem 1rem; cursor: pointer; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary svg { flex: none; width: 1rem; height: 1rem; margin-top: .35rem; fill: none; stroke: currentColor; stroke-width: 1.8; }
+  details[open] summary svg { transform: rotate(180deg); }
+  summary:hover { text-decoration: underline; text-underline-offset: .18em; }
+  details ul { list-style: none; margin: 0 1rem; padding: 0; }
+  details li { padding: .75rem 0; border-top: 1px solid var(--line); font-size: 1rem; }
+  details.decide li { border-color: var(--green); }
+  details small { display: block; margin-top: .15rem; }
 
   figure { margin: 0; }
-  figcaption { color: var(--soft); font-size: .9rem; line-height: 1.45; margin-top: .75rem; max-width: 36rem; }
-  .shot > a { display: block; border: 1px solid var(--line); border-radius: 1.5rem; overflow: hidden; background: var(--card); box-shadow: var(--shade); }
-  .shot > a:hover { border-color: var(--mark); }
-  .shot img { display: block; width: 100%; height: auto; }
-  .live iframe { display: block; width: 100%; height: min(36rem, 78vh); border: 1px solid var(--line); border-radius: .6rem; background: var(--card); box-shadow: var(--shade); color-scheme: light dark; }
-  .live.phone iframe { height: min(38rem, 80vh); border-radius: 1.5rem; }
-  .shot, .phone { max-width: 21rem; }
-
-  /* Sections: a ruled heading, then text in one measure, pictures wider */
-  section { border-top: 1px solid var(--rule); padding: 1.1rem 0 clamp(3rem, 8vw, 4.5rem); }
-  h2 { font: 600 clamp(1.6rem, 5.5vw, 2rem)/1.15 var(--serif); letter-spacing: -.012em; margin: 0 0 1.2rem; text-wrap: balance; }
-  section > figure { margin: 1.8rem 0 2.2rem; }
-  section > :last-child { margin-bottom: 0; }
-  .note { color: var(--soft); font-size: .95rem; }
-
-  .diagram { max-width: 30rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--card); padding: 1rem 1rem .9rem; }
-  .diagram svg { display: block; width: 100%; height: auto; }
-  .state { fill: var(--paper); stroke: var(--soft); stroke-width: 1.3; }
-  .lbl { fill: var(--ink); font: 600 14px var(--sans); text-anchor: middle; }
+  figcaption { color: var(--soft); font-size: .95rem; line-height: 1.5; }
+  .states svg { display: block; width: 100%; max-width: 30rem; height: auto; }
+  .state { fill: var(--paper); stroke: var(--ink); stroke-width: 1.3; }
+  .states text { fill: var(--ink); font: 14px var(--sans); }
+  .states .name { font-weight: 600; text-anchor: middle; }
+  .states .mid { text-anchor: middle; } .states .end { text-anchor: end; }
   .edge { stroke: var(--soft); stroke-width: 1.3; fill: none; }
-  .verb { fill: var(--soft); font: 12.5px var(--sans); text-anchor: middle; }
-  .verb.start { text-anchor: start; } .verb.end { text-anchor: end; }
-  .edge.new { stroke: var(--add); stroke-width: 2.4; } .verb.new { fill: var(--add); font-weight: 700; }
+  .edge.new { stroke: var(--green); stroke-width: 3; }
+  .states .fresh { fill: var(--green); font-weight: 700; }
 
-  ol.steps { list-style: none; counter-reset: step; margin: 0; padding: 0; max-width: 40rem; }
-  ol.steps li { counter-increment: step; display: grid; grid-template-columns: 2.4rem 1fr; padding: 1rem 0; border-top: 1px solid var(--line); }
-  ol.steps li:first-child { border-top: 0; padding-top: 0; }
-  ol.steps li::before { content: counter(step); font: 600 1.5rem/1.2 var(--serif); color: var(--mark); }
-  ol.steps b { display: block; font-size: 1.08rem; margin-bottom: .15rem; }
+  /* The map: six regions, with the arrows in the gaps between them */
+  .map { --gap: clamp(1.4rem, 5vw, 3.6rem); display: grid; grid-template: 1fr var(--gap) 1fr / 1fr var(--gap) 1fr var(--gap) 1fr; margin: 1.8rem 0; padding: 0; list-style: none; }
+  .map li { padding: clamp(.5rem, 1.8vw, 1.1rem); min-height: clamp(6.6rem, 16vw, 10rem); border: 2px dashed var(--soft); font-size: clamp(.75rem, 2vw, 1rem); line-height: 1.4; min-width: 0; }
+  .map li.done { background: var(--region); border: 0; padding: calc(clamp(.5rem, 1.8vw, 1.1rem) + 2px); }
+  .map b { display: block; font-size: clamp(.82rem, 2.4vw, 1.25rem); line-height: 1.25; }
+  .map .arrow { min-height: 0; padding: 0; border: 0; display: grid; place-items: center; align-content: center; gap: .9rem; }
+  .map svg { display: block; width: 100%; height: 12px; stroke: var(--ink); stroke-width: 1.8; fill: none; overflow: visible; }
+  .map .down svg { width: 12px; height: var(--gap); }
+  .findings { list-style: none; margin: 0 0 1.4rem; padding: 0; max-width: 46rem; }
+  .findings li { padding: .8rem 0; border-top: 1px solid var(--line); }
+  .findings li:last-child { border-bottom: 1px solid var(--line); }
 
-  code, pre { font-family: var(--mono); font-size: .88em; }
-  code { background: var(--code); padding: .1em .35em; border-radius: .25rem; overflow-wrap: anywhere; }
-  pre { background: var(--code); padding: 1rem 1.1rem; border-radius: .5rem; overflow-x: auto; margin: 0 0 1.4rem; line-height: 1.55; max-width: 40rem; }
-  pre code { background: none; padding: 0; overflow-wrap: normal; }
+  .say { margin: 1.4rem 0 2.2rem; max-width: 52rem; border-bottom: 1px solid var(--line); }
+  .say div { display: grid; gap: .15rem 2.5rem; padding: .85rem 0; border-top: 1px solid var(--line); }
+  .say dt { font-weight: 600; }
+  .say dd { margin: 0; color: var(--soft); }
 
-  .say { margin: 0; max-width: 46rem; border-top: 1px solid var(--line); }
-  .say div { display: grid; gap: .15rem; padding: .8rem 0; border-bottom: 1px solid var(--line); }
-  .say dt { font-weight: 600; } .say dd { margin: 0; color: var(--soft); }
+  footer { padding-bottom: 3rem; }
 
-  .facts { list-style: none; margin: 1.6rem 0; padding: 0; display: grid; gap: 1.5rem 2.5rem; max-width: 46rem; }
-  .facts li { border-top: 1px solid var(--line); padding-top: .8rem; }
-  .facts b { display: block; font: 600 clamp(2rem, 8vw, 2.6rem)/1.05 var(--serif); letter-spacing: -.02em; margin-bottom: .35rem; }
-  .facts span { color: var(--soft); font-size: .98rem; }
-  .limit { font: 500 1.2rem/1.45 var(--serif); max-width: 36rem; border-left: 3px solid var(--mark); padding-left: 1rem; margin-top: 1.8rem; }
-
-  footer { padding-bottom: 4rem; color: var(--soft); font-size: .92rem; }
-  footer p { border-top: 1px solid var(--rule); padding-top: 1.2rem; max-width: none; }
-
-  @media (min-width: 30rem) {
-    .facts { grid-template-columns: 1fr 1fr; }
+  @media (min-width: 44rem) {
+    .texts { grid-template-columns: 1fr 1fr; }
+    .texts > div + div { border-top: 0; border-left: 1px solid var(--ink); }
+    .statements li { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+    .say div { grid-template-columns: 20rem 1fr; }
   }
-  @media (min-width: 40rem) {
-    .say div { grid-template-columns: 19rem 1fr; gap: 1.5rem; }
-  }
-  /* Past this width the pictures are the desktop screenshots */
-  @media (min-width: 700px) {
-    .shot { max-width: none; }
-    .shot > a { border-radius: .6rem; }
-    .shot.narrow { max-width: 53.75rem; }
-    .shot.phone > a { border-radius: 1.5rem; }
-  }
-  @media (min-width: 56rem) {
-    header { grid-template-columns: minmax(0, 1fr) 22rem; align-items: center; gap: 4rem; }
-    section { display: grid; grid-template-columns: 13rem minmax(0, 1fr); column-gap: 3rem; padding-top: 1.3rem; }
-    section > * { grid-column: 2; }
-    section > h2 { grid-column: 1; grid-row: 1; font-size: 1.55rem; margin: 0; }
-    section > .shot, section > .live { grid-column: 1 / -1; }
-    .live.narrow { max-width: 53.75rem; }
+  @media (min-width: 58rem) {
+    .change { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -138,127 +141,179 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="wrap">
-  <div>
-    <h1>We can diff the code. We cannot diff the domain.</h1>
-    <p class="lede">Coding agents write a lot of code. For the code we have the tools: a diff, tests, review. For the domain we do not. What must always hold is cobbled together from a spec, some tickets and whoever remembers. There is the spec and there is the code, and <b>no defined check of how the two relate</b>.</p>
-    <div class="actions">
-      <a class="main" href="#example">See the example</a>
-      <a href="https://github.com/Zenb0t/collate">GitHub</a>
-    </div>
+  <h1><span>We can diff the code.</span> <span>We cannot diff the domain.</span></h1>
+  <p class="lede">Coding agents write more code than we can read. Diffs, tests and review check the code itself. The domain lives in a spec, some tickets and whoever remembers, and there is <strong>no defined check of how the spec and the code relate</strong>.</p>
+
+  <div class="entry">
+    <dfn>col·late</dfn> <i>verb</i>
+    <p class="sense">To compare texts critically, in order to note where they agree and where they differ.</p>
+    <p>That is the missing check. collate is a skill for a coding assistant that does it for your documents, your code and every change to them.</p>
   </div>
-  <aside class="entry" aria-label="Dictionary entry for collate">
-    <p class="word">col·late <i>verb</i></p>
-    <p class="sense">To compare texts or statements critically, in order to note where they agree and where they differ.</p>
-    <p class="ours">That is the check. collate is a skill for a coding assistant that does it between what your documents say, what your code does, and what the last change did to both.</p>
-  </aside>
+
+  <div class="command"><code>npx skills add Zenb0t/collate</code><button type="button" data-copy hidden>Copy</button></div>
+  <p><a href="https://github.com/Zenb0t/collate">Read the source on GitHub</a></p>
 </header>
 
 <main id="main" class="wrap">
 
-<section id="example">
+<section>
   <h2>Take this system</h2>
-  <p>A small public library, invented for this page. <b>Members</b> borrow <b>Copies</b> of <b>Titles</b>. A <b>Loan</b> is a Member having a Copy for a time. A <b>Hold</b> is a place in the queue for a Title with no Copy on the shelf. A <b>Fine</b> is money owed for a late or lost Copy.</p>
-  <p>Everything below was generated for it, and all of it is live on this page. Tap it.</p>
+  <p>A small public library. <b>Members</b> borrow <b>Copies</b> of <b>Titles</b>; each borrowing is a <b>Loan</b>. If every Copy is out, a Member places a <b>Hold</b> and waits. A late or lost Copy costs a <b>Fine</b>.</p>
+  <p>It has lending rules, and it has code. Put them side by side:</p>
+
+  <figure class="collation">
+    <div class="texts">
+      <div>
+        <h3>The document says</h3>
+        <blockquote>A loan may be renewed <mark>once</mark>.</blockquote>
+        <small><code>docs/lending-rules.md</code>, Renewals</small>
+      </div>
+      <div>
+        <h3>The code does</h3>
+        <blockquote>A Loan can be renewed <mark>twice</mark>.</blockquote>
+        <small><code>src/loans/renew.ts:9-31</code></small>
+      </div>
+    </div>
+    <figcaption>No test fails and no diff shows it. collate doesn’t guess which one is right. It asks you.</figcaption>
+  </figure>
 </section>
 
 <section>
-  <h2>1. What the system does, in its own words</h2>
-  <p>For each area, the assistant reads the code and the documents and writes down what happens, what must hold and what must never happen. Each statement says how it is known and where it was read. These are four of the Loans area's fourteen.</p>
-  <ul class="stmts">
-    <li><span class="how both">documents and code</span>The Loan is due three weeks after it starts.<small><code>src/loans/start.ts:35-41</code> · lending rules, “Loans run for three weeks.”</small></li>
-    <li><span class="how">code only</span>A Member with an unpaid Fine cannot borrow.<small><code>src/loans/start.ts:14-22</code></small></li>
-    <li><span class="how">code only</span>A Copy is in at most one open Loan.<small><code>db/schema.sql:40-44</code></small></li>
-    <li><span class="how open">open question</span>Is a Loan renewed once, as the lending rules say, or twice, as the code allows?</li>
+  <h2>Every rule, with its source</h2>
+  <p>You describe a system one area at a time. The assistant reads the documents and the code, and writes down what happens, what must hold and what must never happen. Three of the statements for Loans:</p>
+  <ul class="statements">
+    <li><span>The Loan is due three weeks after it starts.</span><small><b>Documents and code agree</b><br><code>docs/lending-rules.md</code>, Loan period<br><code>src/loans/start.ts:35-41</code></small></li>
+    <li><span>A Member with an unpaid Fine cannot borrow.</span><small><b>In the code only</b><br><code>src/loans/start.ts:14-22</code></small></li>
+    <li><span>Reporting a Copy lost does nothing to Holds on its Title.</span><small><b>In the code only, looks unintended</b><br><code>src/loans/lost.ts:11-37</code></small></li>
   </ul>
-  <p class="note">The last one is the point: where the documents and the code disagree, it is put to you as a decision.</p>
 </section>
 
 <section>
-  <h2>2. The map</h2>
-  <p>The same files draw the whole product on one page. A region is solid where it has been described and dashed where it is only named. Tap Loans to go in, then tap a move between two states.</p>
+  <h2>Then the code changes</h2>
+  <p>A merge lets a lost Copy be found again, and stops a renewal while another Member waits. Git shows you the lines. This is what they did to the domain:</p>
 
-  <figure class="live">
-    <iframe src="example/docs/domain/map.html" title="The example map, live: six regions of an invented library, two of them described" loading="lazy"></iframe>
-    <figcaption>The real map. Two of six regions have been described so far; it fills in as you describe more. <a href="example/docs/domain/map.html">Open it full screen.</a></figcaption>
-  </figure>
+  <div class="change">
+    <div>
+      <h3>Needs a decision</h3>
+      <details class="decide" open>
+        <summary>A found Copy now makes a Hold ready. The Holds description says only a return does. Update Holds, or is this unintended?<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <ul>
+          <li>Loans: a found Copy is set aside for the oldest waiting Hold, as a returned one is.<small><code>src/loans/found.ts:7-29</code></small></li>
+          <li>Holds: only a returned Copy makes a Hold ready.<small><code>src/holds/ready.ts:6-28</code></small></li>
+        </ul>
+      </details>
+      <h3>What changed</h3>
+      <details>
+        <summary>A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <ul>
+          <li>A found Copy closes its Loan as returned and takes back the Fine for its price, not the daily Fines.<small><code>src/loans/found.ts:7-29</code></small></li>
+          <li>Loan: lost → returned</li>
+        </ul>
+      </details>
+      <details>
+        <summary>A Loan can no longer be renewed while another Member waits for that Title.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <ul>
+          <li>A Loan cannot be renewed while another Member has a Hold waiting for that Title.<small><code>src/loans/renew.ts:18-27</code></small></li>
+        </ul>
+      </details>
+    </div>
+
+    <figure class="states">
+      <h3>The states of a Loan</h3>
+      <svg viewBox="0 0 366 232" role="img" aria-label="Borrowing puts a Loan on loan. On loan can run late to overdue, and renewing brings it back. On loan and overdue can both be returned or reported lost. New in this change: a lost Loan becomes returned when the Copy is found.">
+        <defs><marker id="tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker></defs>
+        <g marker-end="url(#tip)">
+          <path class="edge" d="M108 6V44"/>
+          <path class="edge" d="M92 86V174"/>
+          <path class="edge" d="M124 176V88"/>
+          <path class="edge" d="M156 58H262"/>
+          <path class="edge" d="M156 186 262 78"/>
+          <path class="edge" d="M156 76 262 186"/>
+          <path class="edge" d="M156 204H262"/>
+          <path class="edge new" d="M312 176V88"/>
+        </g>
+        <text x="116" y="24">borrowed</text>
+        <text class="end" x="85" y="135">ran late</text>
+        <text x="131" y="135">renewed</text>
+        <text class="mid" x="209" y="50">returned</text>
+        <text class="mid" x="209" y="224">reported lost</text>
+        <text class="fresh" x="321" y="127">found</text>
+        <text class="fresh" x="321" y="144">new</text>
+        <rect class="state" x="60" y="46" width="96" height="40"/><text class="name" x="108" y="71">on loan</text>
+        <rect class="state" x="60" y="176" width="96" height="40"/><text class="name" x="108" y="201">overdue</text>
+        <rect class="state" x="264" y="46" width="96" height="40"/><text class="name" x="312" y="71">returned</text>
+        <rect class="state" x="264" y="176" width="96" height="40"/><text class="name" x="312" y="201">lost</text>
+      </svg>
+    </figure>
+  </div>
+
+  <p>The model that writes the update doesn’t get to approve it. A second one, at least as capable, lists the real changes before it sees the update, then marks what was missed or is wrong. The first fixes those, and the fixes are read again.</p>
+  <p>The statements are files, committed with the code, so a pull request carries both diffs. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open the full page for this change</a></p>
 </section>
 
 <section>
-  <h2>3. Then the code changes</h2>
-  <p>Someone merges a change: a lost Copy can now be found again, and a Loan cannot be renewed while another Member waits. The description is made true again, and what you read is the difference: what needs your decision first, then what changed.</p>
+  <h2>The map</h2>
+  <p>The same files draw the whole system on one page. Green has been described, dashed is only named, and arrows show where areas meet. It fills in as you describe more.</p>
 
-  <figure class="live narrow">
-    <iframe src="example/docs/domain/changes/c2d4e6f-loans.html" title="The example change page, live: one change to Loans, as signals to tap through" loading="lazy"></iframe>
-    <figcaption>The real page for that change. Tap a signal to open the statements behind it, then a statement to see where it was read. <a href="example/docs/domain/changes/c2d4e6f-loans.html">Open it full screen.</a></figcaption>
-  </figure>
+  <ul class="map" aria-label="The library’s six areas. Loans and Holds are described.">
+    <li class="done"><b>Holds</b>8 rules, 6 moves</li>
+    <li class="arrow" aria-label="Loans and Holds affect each other"><svg viewBox="0 0 40 12" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 6H39M33 1l6 5-6 5"/></svg><svg viewBox="0 0 40 12" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M40 6H1M7 1L1 6l6 5"/></svg></li>
+    <li class="done"><b>Loans</b>14 rules, 10 moves</li>
+    <li class="arrow" aria-label="Loans affects Fines"><svg viewBox="0 0 40 12" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M0 6H39M33 1l6 5-6 5"/></svg></li>
+    <li><b>Fines</b>Not described yet</li>
+    <li class="arrow down" style="grid-area: 2 / 5" aria-label="Fines affects Outside systems"><svg viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M6 0V39M1 33l5 6 5-6"/></svg></li>
+    <li style="grid-area: 3 / 1"><b>Members</b>Not described yet</li>
+    <li style="grid-area: 3 / 3"><b>Catalogue</b>Not described yet</li>
+    <li style="grid-area: 3 / 5"><b>Outside systems</b>Not described yet</li>
+  </ul>
 
-  <p>It also shows what the change did to each thing's states. Here a Loan gained a move it did not have.</p>
-
-  <figure class="diagram">
-    <svg viewBox="0 0 400 236" role="img" aria-label="A Loan's states. Borrowed makes it on loan. On loan can run late to overdue, be renewed back, be returned, or be reported lost. Overdue can also be returned or reported lost. New in this change: a lost Loan can become returned when the Copy is found.">
-      <defs>
-        <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="context-stroke"/></marker>
-      </defs>
-      <path class="edge" d="M120 8 V46" marker-end="url(#a)"/><text class="verb start" x="128" y="26">borrowed</text>
-      <rect class="state" x="70" y="48" width="100" height="40" rx="8"/><text class="lbl" x="120" y="73">on loan</text>
-      <rect class="state" x="70" y="178" width="100" height="40" rx="8"/><text class="lbl" x="120" y="203">overdue</text>
-      <rect class="state" x="260" y="48" width="100" height="40" rx="8"/><text class="lbl" x="310" y="73">returned</text>
-      <rect class="state" x="260" y="178" width="100" height="40" rx="8"/><text class="lbl" x="310" y="203">lost</text>
-      <path class="edge" d="M104 88 V176" marker-end="url(#a)"/><text class="verb end" x="97" y="137">ran late</text>
-      <path class="edge" d="M136 178 V90" marker-end="url(#a)"/><text class="verb start" x="143" y="137">renewed</text>
-      <path class="edge" d="M170 62 H258" marker-end="url(#a)"/><text class="verb" x="214" y="54">returned</text>
-      <path class="edge" d="M170 190 L258 80" marker-end="url(#a)"/>
-      <path class="edge" d="M170 80 L258 190" marker-end="url(#a)"/>
-      <path class="edge" d="M170 206 H258" marker-end="url(#a)"/><text class="verb" x="214" y="226">reported lost</text>
-      <path class="edge new" d="M310 178 V90" marker-end="url(#a)"/><text class="verb new start" x="318" y="130">found</text><text class="verb new start" x="318" y="146">(new)</text>
-    </svg>
-    <figcaption>A Loan's states after the change. The green move did not exist before.</figcaption>
-  </figure>
-
-  <p class="note">This repeats with every change. The description is committed with the code, so a pull request shows the domain difference beside the code difference.</p>
-</section>
-
-<section>
-  <h2>How it works</h2>
-  <ol class="steps">
-    <li><div><b>Describe an area once.</b> The assistant reads the code and the documents, then writes a file of statements in the product's own words: what happens, what must hold, what must never happen. Each statement says how it is known and where it was read.</div></li>
-    <li><div><b>After a change, the file is made true again.</b> One model updates it. A second model, at least as capable, lists the real changes without seeing that update. It compares the two and fixes what was missed or stated too broadly.</div></li>
-    <li><div><b>You read the difference.</b> The change to the file is the domain difference. Commit it with the code, and a pull request shows both side by side.</div></li>
-  </ol>
+  <p>Reading areas next to each other finds what neither shows alone:</p>
+  <ul class="findings">
+    <li>A found Copy makes a Hold ready, which the Holds description says only a return does.</li>
+    <li>A Hold can wait for a Title whose only Copy is lost.</li>
+    <li>Fines is not described, and both Loans and card payments meet there.</li>
+  </ul>
+  <p><a href="example/docs/domain/map.html">Open the full map</a> to go into an area, follow a Loan through its states and see the source of any rule.</p>
 </section>
 
 <section>
   <h2>Install</h2>
-  <p>The skill is a folder of instructions, one HTML template and a few plain Node scripts. Copy it into your project's <code>.claude/skills/</code> folder, or into <code>~/.claude/skills/</code> to have it everywhere.</p>
-<pre tabindex="0" aria-label="Install commands"><code>git clone https://github.com/Zenb0t/collate
-cp -r collate/collate &lt;your-repo&gt;/.claude/skills/</code></pre>
-  <p>Then, in the repository you want described, ask the assistant:</p>
+  <div class="command"><code>npx skills add Zenb0t/collate</code><button type="button" data-copy hidden>Copy</button></div>
+  <p>Run it in the repository you want described. It asks which assistant to install for. Add <code>-g</code> to have collate in every project, or see the <a href="https://github.com/Zenb0t/collate#install">README</a> to copy the folder by hand.</p>
+  <p>Then ask your assistant:</p>
   <dl class="say">
-    <div><dt>“Set up collate here”</dt><dd>Finds where the documents live, drafts a glossary and asks you about the words it is unsure of.</dd></div>
-    <div><dt>“Describe the billing area”</dt><dd>Writes the statements and a readable page with a state diagram.</dd></div>
-    <div><dt>“What did merge #412 do to billing?”</dt><dd>Updates the description, has a second reader check it and writes the signals.</dd></div>
-    <div><dt>“Make the page for that”</dt><dd>Builds one self-contained HTML page to tap through.</dd></div>
-    <div><dt>“Where do the documents and the code disagree on billing?”</dt><dd>Lists the disagreements as decisions for you.</dd></div>
+    <div><dt>“Set up collate here”</dt><dd>Finds your documents, drafts a glossary and asks about the words it is unsure of.</dd></div>
+    <div><dt>“Describe the billing area”</dt><dd>Writes the statements, and a readable page with a state diagram.</dd></div>
+    <div><dt>“What did merge #412 do to billing?”</dt><dd>Updates the statements and shows you the domain diff. Ask this after each change.</dd></div>
   </dl>
-</section>
-
-
-<section>
-  <h2>Privacy</h2>
-  <p>No telemetry. The skill is text files and local scripts, and none of them makes a network call. Your code is read only by the assistant you run it with.</p>
+  <h3>Privacy</h3>
+  <p>collate collects no telemetry. It is text files and local scripts, and your code is read only by the assistant you run it with. The <code>skills</code> installer is a separate tool that sends anonymous usage data; set <code>DISABLE_TELEMETRY=1</code> to turn that off.</p>
 </section>
 
 <section>
   <h2>Still in alpha</h2>
-  <p>We are still working on it. The intention is to make some sense of all the things that LLMs give us.</p>
-  <p>Contributors are welcome. The skill, the example and this page are on <a href="https://github.com/Zenb0t/collate">GitHub</a>.</p>
+  <p>We are still working on it, and contributors are welcome: <a href="https://github.com/Zenb0t/collate/issues">open an issue</a> or send a pull request.</p>
+  <p>The intention is to make some sense of all the things LLMs give us.</p>
 </section>
 
 </main>
 
-<footer class="wrap">
-  <p>MIT licence. Source and full instructions are on <a href="https://github.com/Zenb0t/collate">GitHub</a>. The library on this page is invented. There is no code behind it.</p>
-</footer>
+<footer class="wrap"><small>MIT licence</small></footer>
 
+<script>
+  // The command is selectable text; the button appears only where the browser can copy.
+  if (navigator.clipboard) {
+    for (const button of document.querySelectorAll("[data-copy]")) {
+      button.hidden = false;
+      button.setAttribute("aria-live", "polite");
+      button.addEventListener("click", async () => {
+        const command = button.previousElementSibling.textContent;
+        const copied = await navigator.clipboard.writeText(command).then(() => true, () => false);
+        button.textContent = copied ? "Copied" : "Select it";
+        setTimeout(() => { button.textContent = "Copy"; }, 2000);
+      });
+    }
+  }
+</script>
 </body>
 </html>
