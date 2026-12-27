@@ -2,8 +2,21 @@
 
 `docs/domain/map.html` is one self-contained page, no network, no install. Zoomed out it shows a block
 per region with arrows where regions meet: solid is described, striped partly, dashed only named, so
-what nobody has read yet is in plain view. Zoomed in it shows each thing's states, its events and its
-words. A tap on anything opens its statements in the side panel, then the evidence.
+what nobody has read yet is in plain view. Each block says what is unsettled in it, how much changed
+lately and how many commits touched its files since it was read. Zoomed in it shows each thing's states,
+its events and its words, with the latest change's moves in green.
+
+It is made to be asked about a change before it is made:
+
+- **Search** takes a file path, a thing, a state, a rule or its id, or a word, and says which regions it
+  could not search because nobody has read them.
+- **A file** opens every rule and move read from it, in line order, and the things they touch.
+- **A thing, a state, an event or an outside system** opens what moves it, what it is linked to and the
+  rules that name it, by region. This is found by name, so a rule that uses another word is missed.
+- **Every view has its own address**, so it can be pasted into a pull request, and the browser's Back
+  works. `/` goes to the search, Escape goes back, the arrow keys move the map and + and - zoom it.
+
+With more than twelve links, the map draws only those of the region pointed at or open; the panel lists all.
 
 Build it from the repository's root, and rebuild it whenever an area is described or updated:
 
@@ -14,9 +27,11 @@ node .claude/skills/collate/tools/page-check.mjs docs/domain/map.html
 
 `map.mjs` reads `docs/domain/index.json`, every area file and `GLOSSARY.md`, and works out everything
 itself: a region per area, links from the index's links, where each state sits, and which arrows to
-draw. It needs nothing written by hand. `page-check.mjs` taps every region, thing, arrow, link and row
-at phone and desktop width, and fails on a script error, a network request, a covered label, or a
-panel that shows a value which failed to print.
+draw. Changes come from `changes/*.json`. Where the repository has git history it also counts, locally,
+the commits that touched an area's `paths` since its `commit`; without git that line is left out. It
+needs nothing written by hand. `page-check.mjs` opens every address the map has, at phone and desktop
+width, and fails on a script error, a network request, an address that leads nowhere, a cited file the
+search misses, a link drawn across a region, a covered label or diagram text too small to read.
 
 ## What you decide: `docs/domain/map.json`
 
@@ -30,6 +45,7 @@ one. Write it after the first build, to say what the build cannot know.
   "wide":     ["<event id>"],
   "draw":     { "<Thing>": ["new>draft", "draft>sent"] },
   "places":   { "<Thing>": [560, 130, { "new": [24, 60], "draft": [150, 60] }] },
+  "source":   "https://github.com/<owner>/<repo>/blob/main/{file}#L{line}",
   "regions":  [ { "id": "sales", "name": "Orders", "area": "orders", "partial": "<what is described and what is not>" } ],
   "grid":     { "areas": "\"sales money\" \"people money\"", "columns": "960px 1200px" } }
 ```
@@ -48,6 +64,7 @@ one. Write it after the first build, to say what the build cannot know.
   below instead of drawn.
 - **`places`** puts states by hand, `[width, height, { state: [x, y] }]`, when the automatic rows read
   badly. A thing placed by hand must place every state, `new` and `deleted` included.
+- **`source`** turns each citation into a link to the code. Without it, a path can be copied.
 - **`regions` and `grid`** rearrange the blocks. `partial` marks a region whose area is described only
   in part.
 

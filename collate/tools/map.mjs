@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { commitsSince, dateOf } from "./history.mjs";
 import { args, readJson } from "./lib.mjs";
 
 const { named } = args(process.argv.slice(2));
@@ -25,7 +26,8 @@ function readAreas() {
   for (const name of readdirSync(dir).filter((n) => n.endsWith(".json") && !SKIP.has(n)).sort()) {
     const area = readJson(join(dir, name));
     areas[name.replace(/\.json$/, "")] = {
-      area: area.area, commit: area.commit, things: area.things ?? [],
+      area: area.area, commit: area.commit, paths: area.paths ?? [], things: area.things ?? [],
+      since: commitsSince(root, area.commit, area.paths), behind: Boolean(index.commit && area.commit !== index.commit),
       events: (area.events ?? []).map((event) => ({
         ...event, verb: event.verb ?? String(event.id ?? "").split(/[-_\s]+/).pop(), who: event.who ?? "",
         requires: event.requires ?? [], produces: event.produces ?? [], moves: event.moves ?? [],
@@ -34,6 +36,24 @@ function readAreas() {
     };
   }
   return areas;
+}
+
+/** The change files, newest first: what each did, the ids behind it, and its page where one was built. */
+function readChanges() {
+  const folder = join(dir, "changes");
+  if (!existsSync(folder)) return [];
+  const signalOf = (signal, decide) => ({ text: signal.text, why: signal.why ?? "", ids: signal.ids ?? [], decide });
+  return readdirSync(folder).filter((name) => name.endsWith(".json")).sort().map((name) => {
+    const change = readJson(join(folder, name)), base = name.replace(/\.json$/, "");
+    const key = Object.keys(areas).find((area) => areas[area].area === change.area || base === `${change.to}-${area}`);
+    return {
+      key, from: change.from, to: change.to, title: change.title ?? "", date: dateOf(root, change.to),
+      page: existsSync(join(folder, `${base}.html`)) ? `changes/${encodeURIComponent(base)}.html` : null,
+      latest: key !== undefined && areas[key].commit === change.to,
+      signals: [...(change.decide ?? []).map((s) => signalOf(s, true)), ...(change.changed ?? []).map((s) => signalOf(s, false))],
+    };
+  }).filter((change) => change.key !== undefined)
+    .sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")) || Number(b.latest) - Number(a.latest));
 }
 
 /** GLOSSARY.md as { term: { n, d, q } }: a bold term on its own line, its definition below; terms under "Open" carry a question. */
@@ -107,6 +127,7 @@ function walk(states, moves) {
 /** Where each state sits when nobody placed it: rows of four, snaking, so neighbours in the walk stay neighbours. */
 function placeStates(states, moves) {
   const { order } = walk(states, moves);
+  const START = 90;
   const cells = order.filter((state) => state !== "deleted");
   const perRow = cells.length <= 5 ? Math.max(cells.length, 1) : 4;
   const column = Math.max(150, ...cells.map((state) => (state.length * 3.9 + 13) * 2 + 80));
@@ -114,9 +135,9 @@ function placeStates(states, moves) {
   const at = { new: [24, 60] };
   cells.forEach((state, i) => {
     const row = Math.floor(i / perRow), slot = i % perRow, col = row % 2 === 0 ? slot : perRow - 1 - slot;
-    at[state] = [70 + column * col + column / 2, 60 + 190 * row + (slot % 2 === 1 ? 70 : 0)];
+    at[state] = [START + column * col + column / 2, 60 + 190 * row + (slot % 2 === 1 ? 70 : 0)];
   });
-  const width = 70 + column * perRow + 60, height = 60 + 190 * (rows - 1) + 70 + 80;
+  const width = START + column * perRow + 60, height = 60 + 190 * (rows - 1) + 70 + 80;
   at.deleted = [width - 24, height - 30];
   return [width, height, at];
 }
@@ -172,7 +193,7 @@ const links = chosen.links ?? (() => {
     entry.hows.push(`${thing.name} → ${link.to}${link.how ? `: ${link.how}` : ""}`);
     byPair.set(`${from}>${to}`, entry);
   }
-  return [...byPair.values()].map(({ from, to, hows }) => ({ from, to, text: hows.length > 1 ? `${hows.length} links` : "meets", why: hows.join(" · "), ids: [] }));
+  return [...byPair.values()].map(({ from, to, hows }) => ({ from, to, text: "", why: hows.join(" · "), ids: [] }));
 })();
 
 // Words under each region: the glossary's entries for its things, and the index's names where nothing is described.
@@ -213,10 +234,15 @@ if (regions.length === 0) problems.push("nothing to draw: no index.json and no a
 if (problems.length > 0) { for (const line of problems) console.error(`problem: ${line}`); process.exit(1); }
 
 const described = regions.filter((region) => region.area).length;
+// The index's links by name, for "what touches this", and the region each name belongs to.
+const connections = (index.things ?? []).flatMap((thing) => (thing.links ?? []).map((link) => ({ from: thing.name, to: link.to, how: link.how ?? "" })));
+const known = [...(index.things ?? []), ...(index.outside ?? []), ...Object.values(areas).flatMap((area) => area.things)].map((thing) => thing.name);
+const regionByName = Object.fromEntries(known.map((name) => [name, regionOfThing(name)]).filter(([, id]) => id));
 const data = {
-  headline: chosen.headline ?? `${described} of ${regions.length} regions described`, foot: chosen.foot ?? "",
+  headline: chosen.headline ?? null, foot: chosen.foot ?? "",
   grid, regions, links: links.map((link) => ({ ids: [], why: "", ...link })), findings: findings.map((f) => ({ ids: [], why: "", ...f })),
   terms, names: chosen.names ?? {}, wide: chosen.wide ?? [], places, draw, home, where: chosen.where ?? {}, areas,
+  connections, regionByName, changes: readChanges(), glossary: Object.values(glossary), source: chosen.source ?? null,
 };
 const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "map-template.html"), "utf8");
 const marker = "const DATA = null;";

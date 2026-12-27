@@ -6,25 +6,58 @@
 <title>Domain map</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#555555,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--card:light-dark(#ffffff,#0c0c0c);
---c:light-dark(#8db600,#4a6200);--sel:light-dark(#000000,#ffffff)}
+--c:light-dark(#8db600,#4a6200);--green:light-dark(#4a6b00,#a4d21a);--tint:light-dark(#f1f7dc,#1a2300);--sel:light-dark(#000000,#ffffff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]:not([hidden=until-found]){display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,1fr) 410px;height:100dvh;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 430px;height:100dvh;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:start;cursor:pointer}
+a{color:inherit}
 :focus-visible{outline:3px solid var(--sel);outline-offset:2px}
-#map{position:relative;overflow:hidden;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+
+/* Search and panel come first in the document, so the keyboard meets them before the map */
+#find{grid-area:1/2;border-inline-start:1px solid var(--line);padding:16px 22px 14px;border-bottom:1px solid var(--line)}
+#find label{display:block;font-weight:650;margin-bottom:6px}
+#q{width:100%;font:inherit;line-height:1.3;padding:10px 12px;border:1px solid var(--mute);border-radius:8px;background:var(--card);color:inherit}
+#q::placeholder{color:var(--mute);opacity:1}
+#side{grid-area:2/2;overflow-y:auto;border-inline-start:1px solid var(--line);padding:14px 22px 48px;overscroll-behavior:contain}
+#side h1{font-size:28px;line-height:1.12;margin:8px 0 10px;text-wrap:balance;overflow-wrap:anywhere}#side h1:focus{outline:0}
+#side h2{font-size:18px;margin:26px 0 6px}#side h3{font-size:16px;margin:16px 0 2px}
+#side p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}
+.back{padding:8px 0;color:var(--mute);min-height:40px}
+.row{display:block;width:100%;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+a.row:hover b{text-decoration:underline}
+.row .mute{display:block;margin-top:2px}.row b{font-weight:650;overflow-wrap:anywhere}
+.num{display:inline-block;background:var(--ink);color:var(--bg);border-radius:12px;min-width:24px;padding:0 7px;text-align:center;font-size:13px;font-weight:700;margin-inline-end:8px}
+.rule{border-bottom:1px solid var(--line)}.rule .row{border:0}
+.tag{font-size:13px;color:var(--mute);display:block}.tag b{color:var(--ink);font-weight:700}.tag b.fresh{color:var(--green)}
+.ev{font-size:14px;color:var(--mute);padding:0 0 12px;overflow-wrap:anywhere}.ev[hidden]{padding:0}.ev>div{margin-top:4px}.ev code{color:var(--ink);font-size:13px}
+.small{display:inline-block;border:1px solid var(--mute);border-radius:6px;padding:2px 9px;margin:6px 6px 0 0;font-size:13px;color:var(--ink);text-decoration:none}
+.small:hover{background:var(--ink);color:var(--bg)}
+.decide{background:var(--tint);border:2px solid var(--green);border-radius:8px;padding:10px 12px;margin:10px 0}
+details>summary{cursor:pointer;padding:10px 0;border-bottom:1px solid var(--line);font-weight:650}
+.unread{border:2px dashed var(--mute);border-radius:8px;padding:10px 12px;margin-top:18px;font-size:14px}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.key span::before{content:"";display:inline-block;width:18px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px;background:var(--c)}
+.key .h::before{background:repeating-linear-gradient(115deg,var(--c) 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px var(--c)}.key .n::before{background:none;border:2px dashed var(--mute)}
+
+#map{grid-area:1/1/3/2;position:relative;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#map:focus-visible{outline-offset:-3px}
 #map.drag{cursor:grabbing}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;display:grid;gap:150px}
-.region{position:relative;border-radius:28px;padding:30px;border:max(4px,calc(var(--k,1)*1.5px)) dashed var(--mute);min-height:600px;align-self:start}
+.region{position:relative;border-radius:28px;padding:30px;border:max(4px,calc(var(--k,1)*1.5px)) dashed var(--mute);min-height:600px;align-self:start;background:var(--bg)}
 .region.done,.region.half{border:0}
-.region.half{background:repeating-linear-gradient(115deg,var(--c) 0 46px,transparent 46px 92px);box-shadow:inset 0 0 0 4px var(--c)}
+.region.half{background:repeating-linear-gradient(115deg,var(--c) 0 46px,transparent 46px 92px),var(--bg);box-shadow:inset 0 0 0 4px var(--c)}
 .region.done{background:var(--c)}
+.region.lit{outline:max(6px,calc(var(--k,1)*4px)) solid var(--sel);outline-offset:max(4px,calc(var(--k,1)*2px))}
 .near{transition:opacity .2s}.far .near{opacity:0;visibility:hidden}
-.over{position:absolute;inset:0;display:none;padding:calc(var(--k)*12px);font-size:calc(var(--k)*13px);line-height:1.3;width:100%;overflow:hidden}
-.far .over{display:flex;flex-direction:column;justify-content:flex-start}.narrow .over{padding:calc(var(--k)*8px) calc(var(--k)*6px);font-size:calc(var(--k)*11.5px)}.narrow .over b{font-size:1.12em}.narrow .join{font-size:calc(var(--k)*11px);padding:calc(var(--k)*2px) calc(var(--k)*6px)}
+/* Seen whole, a block shows its name and what is unsettled in it, at a size that does not depend on the zoom */
+.over{position:absolute;inset:0;display:none;padding:calc(var(--k)*12px);font-size:calc(var(--k)*13px);line-height:1.35;width:100%;overflow:hidden}
+.far .over{display:flex;flex-direction:column;justify-content:flex-start}
 .over b{display:block;font-size:1.3em;line-height:1.12;margin-bottom:.3em;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}
-.over i{display:block;font-style:normal;margin-top:.5em}.over .t{display:block}
+.over i{display:block;font-style:normal;margin-top:.5em;font-weight:650}.over .t{display:block}.over>[hidden],.over .short{display:none}
+.region.half .over>*{background:var(--bg);align-self:flex-start;padding:0 .3em}
+.narrow .over{padding:calc(var(--k)*8px) calc(var(--k)*6px);font-size:calc(var(--k)*11.5px)}.narrow .over .t,.narrow .over .sum,.narrow .over .long{display:none}.narrow .over .short{display:block}.narrow .over i{margin:0}.narrow .over b{overflow-wrap:normal;hyphens:none;font-size:1.1em;letter-spacing:-.01em}.tiny .over .short{display:none}
 .region h2{font-size:38px;line-height:1.1;margin:0 0 4px}
 .region.half .near>.sub{background:var(--card);border-radius:12px;padding:8px 12px}
 .region .sub{margin:0 0 20px;font-size:18px}
@@ -35,222 +68,749 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:
 .box{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:20px}
 .box h3{font-size:18px;margin:0 0 8px}
 .evs{columns:2;column-gap:24px}
-.evs button{display:block;width:100%;break-inside:avoid;padding:5px 0;font-size:15px;line-height:1.35}
+.evs button{display:block;width:100%;break-inside:avoid;padding:5px 0;font-size:16px;line-height:1.35}
 .evs button:hover,.chips button:hover,.lnk:hover{text-decoration:underline}
 .more{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.more p{margin:0 0 8px;font-size:15px;color:var(--mute)}.more .chips button{font-size:15px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 14px;font-size:17px}
+.chips button{background:var(--card);border:1px solid var(--mute);border-radius:20px;padding:4px 14px;font-size:17px}
 svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
-.st{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
-.edge{fill:none;stroke:var(--mute);stroke-width:1.5}
-.arr{cursor:pointer}.arr rect{fill:var(--card);stroke:var(--line)}.arr text{font-size:12px}.arr .hit{fill:transparent;stroke:none}
-.arr:hover rect.p,.arr.on rect.p{fill:var(--sel)}.arr:hover text,.arr.on text{fill:var(--bg)}.arr.on .edge{stroke:var(--ink);stroke-width:3}
+.st{cursor:pointer}.st rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.st:hover rect{stroke-width:3}.st.lit rect{fill:var(--sel)}.st.lit text{fill:var(--bg)}
+.dot{fill:var(--ink)}.ring{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
+.edge{fill:none;stroke:var(--mute);stroke-width:1.5}.edge.fresh{stroke:var(--green);stroke-width:3}.edge.lit{stroke:var(--ink);stroke-width:3.5}
+.arr{cursor:pointer}.arr rect{fill:var(--card);stroke:var(--mute)}.arr .hit{fill:transparent;stroke:none}
+.arr.fresh .p{stroke:var(--green);stroke-width:2}.arr.fresh text{fill:var(--green);font-weight:700}
+.arr:hover .p,.arr.lit .p{fill:var(--sel)}.arr:hover text,.arr.lit text{fill:var(--bg)}
+.arr:focus-visible,.st:focus-visible{outline:none}.arr:focus-visible .p,.st:focus-visible rect{stroke:var(--sel);stroke-width:4}
 #wires{position:absolute;inset:0;overflow:visible;pointer-events:none}
 #wires path{stroke:var(--ink);stroke-width:calc(var(--k)*2px);fill:none}
-.join{position:absolute;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:calc(var(--k)*16px);font-size:calc(var(--k)*13px);font-weight:700;line-height:1.2;padding:calc(var(--k)*4px) calc(var(--k)*8.5px);text-align:center;max-width:170px}
+.join{position:absolute;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:calc(var(--k)*16px);font-size:calc(var(--k)*13px);font-weight:700;line-height:1.2;padding:calc(var(--k)*4px) calc(var(--k)*8.5px);text-align:center;white-space:nowrap}
 .join::after{content:"";position:absolute;inset:calc(var(--k)*-9px)}
-.join span{display:none}#map:not(.far) .join{font-size:16px;padding:7px 10px;border-radius:14px}#map:not(.far) .join span{display:inline}#map:not(.far) .join em{display:none}.join em{font-style:normal}
-.sel{outline:6px solid var(--sel);outline-offset:4px}
+.narrow .join{font-size:calc(var(--k)*11px);padding:calc(var(--k)*2px) calc(var(--k)*6px)}
+#map:not(.far) .join{font-size:16px;padding:7px 10px;border-radius:14px}
+/* With many links, only those of the region pointed at or open are drawn */
+.quiet #wires path:not(.lit),.quiet .join:not(.lit){display:none}
 #ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:8px}
 #ctl button{background:var(--ink);color:var(--bg);border-radius:12px;min-width:44px;height:44px;padding:0 14px;font-weight:600;text-align:center}
-#side{overflow-y:auto;border-inline-start:1px solid var(--line);padding:20px 22px 48px;overscroll-behavior:contain}
-#side h1{font-size:32px;line-height:1.06;margin:16px 0 10px;text-wrap:balance}
-#side h2{font-size:18px;margin:26px 0 6px}
-#side p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}
-#q{width:100%;font:16px/1.3 inherit;font-family:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:inherit}
-.back{padding:12px 0 6px;color:var(--mute);min-height:44px}
-.row{display:block;width:100%;padding:11px 0;border-bottom:1px solid var(--line)}
-.row .mute{display:block;margin-top:2px}.row b{font-weight:650}
-.num{display:inline-block;background:var(--ink);color:var(--bg);border-radius:12px;min-width:24px;padding:0 7px;text-align:center;font-size:13px;font-weight:700;margin-inline-end:8px}
-.tag{font-size:13px;color:var(--mute);display:block}.tag b{color:var(--ink);font-weight:700}
-.ev{font-size:14px;color:var(--mute);margin-top:7px;overflow-wrap:anywhere}.ev code{color:var(--ink);font-size:13px}
-.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.key span::before{content:"";display:inline-block;width:18px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px;background:var(--c)}
-.key .h::before{background:repeating-linear-gradient(115deg,var(--c) 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px var(--c)}.key .n::before{background:none;border:2px dashed var(--mute)}
-@media(max-width:820px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:45dvh minmax(0,1fr)}#side{border-inline-start:0;border-top:1px solid var(--line);padding:14px 16px 40px}#side h1{font-size:28px}#ctl{right:8px;bottom:8px}#ctl button{height:40px;min-width:40px;padding:0 12px}}
-@media(max-width:820px){.narrow .over .subt{display:none}.narrow .over b{font-size:calc(10px*var(--k,1))!important;overflow-wrap:normal;letter-spacing:-.02em}.narrow .over{padding-inline:calc(3px*var(--k,1))!important}}
+
+@media(max-width:820px){
+  body{grid-template:auto 40dvh minmax(0,1fr)/minmax(0,1fr)}
+  #find{grid-area:1/1;border-inline-start:0;padding:10px 16px}#find label{font-size:14px;margin-bottom:4px}
+  #map{grid-area:2/1}#side{grid-area:3/1;border-inline-start:0;border-top:1px solid var(--line);padding:8px 16px 40px}#side h1{font-size:24px}
+  #ctl{right:8px;bottom:8px}#ctl button{padding:0 12px}
+}
 @media(prefers-reduced-motion:reduce){.near{transition:none}}
 </style>
 </head>
 <body>
-<div id="map" class="far"><div id="world"></div><div id="ctl"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole map</button></div></div>
+<form id="find" role="search"><label for="q">What are you about to change?</label><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="File, thing, state, rule or word"></form>
 <main id="side"></main>
+<div id="map" class="far" tabindex="0" role="region" aria-label="Map. Arrow keys move it, plus and minus zoom, 0 shows it whole."><div id="world"></div><div id="ctl"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole map</button></div></div>
 <script>
 {
 const DATA = null;
-const $=i=>document.getElementById(i), map=$('map'), world=$('world'), side=$('side');
-const h=(tag,a={},...kids)=>{const n=document.createElement(tag);for(const[k,v]of Object.entries(a))if(v!=null){if(k==='on')n.addEventListener('click',v);else n.setAttribute(k,v)}n.append(...kids.flat(9).filter(x=>x!=null));return n};
-const s=(tag,a={},txt)=>{const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const k in a)n.setAttribute(k,a[k]);if(txt!=null)n.textContent=txt;return n};
-const HOW={'stated+observed':'Documents and code agree',observed:'In the code only',stated:'In a document only',contradicted:'Document and code disagree',inferred:'Inferred',unknown:'Unknown',unreached:'In the code, not in use'};
-const nice=x=>x===x.toUpperCase()?x[0]+x.slice(1).toLowerCase().replace(/_/g,' '):x;
-const plural=(n,w)=>n+' '+w+(n===1?'':'s');
-// Where each state sits: hand-placed so arrows stay apart. "new" is the start dot, "deleted" the end ring.
-const PLACE=DATA.places||{};
-// Things that can go almost anywhere: only these arrows are drawn, every other move is a button under the picture.
-const DRAW=DATA.draw||{}, WIDE=new Set(DATA.wide||[]), HOME=DATA.home||{}, WHERE=DATA.where||{}, CUT=DATA.names||{};
-const label=x=>CUT[x]||nice(x);
 
-const REG={},IDX={},THINGS=[];
-for(const r of DATA.regions)REG[r.id]=r;
-for(const[key,a]of Object.entries(DATA.areas)){
-  const home=DATA.regions.find(r=>r.area===key).id, put=(x,ev)=>IDX[key+':'+x.id]={x,ev,key};
-  for(const e of a.events){e.area=key;for(const k of['requires','produces','moves'])for(const x of e[k])put(x,e)}
-  for(const x of[...a.invariants,...a.crossCutting])put(x,null);
-  for(const t of a.things)if((HOME[t.name]||key)===key)THINGS.push({...t,area:key,region:WHERE[t.name]||home});
-}
-const all=a=>[...a.events.flatMap(e=>[...e.requires,...e.produces]),...a.invariants,...a.crossCutting];
-const movesOf=t=>[DATA.areas[t.area],...Object.values(DATA.areas).filter(a=>HOME[t.name]&&a!==DATA.areas[t.area])].flatMap(a=>a.events).flatMap(e=>e.moves.filter(m=>m.thing===t.name).map(m=>({m,e})));
-
-/* ---------- drawing ---------- */
-function diagram(t){
-  const[W,H,P]=PLACE[t.name], root=s('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`}), pairs={};
-  const only=DRAW[t.name];for(const{m,e}of movesOf(t))if(!only||only.includes(m.from+'>'+m.to))(pairs[m.from+'>'+m.to]??={from:m.from,to:m.to,list:[]}).list.push({m,e});
-  const id='a'+t.name.replace(/\W/g,'');
-  const mk=s('marker',{id,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:8,markerHeight:8,markerUnits:'userSpaceOnUse',orient:'auto-start-reverse'});mk.append(s('path',{d:'M0 0L10 5L0 10z',style:'fill:var(--mute)'}));
-  const defs=s('defs');defs.append(mk);root.append(defs);
-  const hw=n=>n==='new'||n==='deleted'?9:label(n).length*3.9+13, hh=n=>n==='new'||n==='deleted'?9:15;
-  const rim=(n,to)=>{const[x,y]=P[n],dx=to[0]-x,dy=to[1]-y,k=Math.min((hw(n)+3)/Math.abs(dx||1e-9),(hh(n)+3)/Math.abs(dy||1e-9));return[x+dx*k,y+dy*k]};
-  const arrows=Object.values(pairs).map(p=>{
-    const a=P[p.from],b=P[p.to],both=pairs[p.to+'>'+p.from];let d,at;
-    if(p.from===p.to){const w=hw(p.from);d=`M${a[0]+w*.45} ${a[1]+17}C${a[0]+w*.6} ${a[1]+62},${a[0]-w*.6} ${a[1]+62},${a[0]-w*.45} ${a[1]+17}`;at=[a[0],a[1]+47]}
-    else{const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy),bend=both?Math.min(46,L*.24):0,c=[(a[0]+b[0])/2-dy/L*bend*-1,(a[1]+b[1])/2+dx/L*bend*-1],u=rim(p.from,c),v=rim(p.to,c);
-      d=`M${u}Q${c} ${v}`;const k=both?.5:(L>230?.4:.5);at=[(1-k)**2*u[0]+2*k*(1-k)*c[0]+k*k*v[0],(1-k)**2*u[1]+2*k*(1-k)*c[1]+k*k*v[1]]}
-    const own=p.list.filter(z=>!WIDE.has(z.e.id)),verbs=[...new Set((own.length?own:p.list).map(z=>z.e.verb))];
-    return{p,d,at,txt:verbs[0]+(verbs.length>1?' +'+(verbs.length-1):'')};
-  });
-  for(let n=0;n<40;n++)for(const a of arrows)for(const b of arrows)if(a!==b){const w=(a.txt.length+b.txt.length)*3.3+18;if(Math.abs(a.at[0]-b.at[0])<w&&Math.abs(a.at[1]-b.at[1])<23){const q=a.at[1]>=b.at[1]?1:-1;a.at[1]+=q*2;b.at[1]-=q*2}}
-  for(const x of arrows){
-    const g=s('g',{class:'arr',tabindex:0,role:'button','aria-label':`${t.name}: ${label(x.p.from)} to ${label(x.p.to)}, ${x.txt}`}),w=x.txt.length*3.3+8;
-    g.append(s('path',{d:x.d,class:'edge','marker-end':`url(#${id})`}),s('rect',{class:'hit',x:x.at[0]-w-5,y:x.at[1]-17,width:2*w+10,height:34}),s('rect',{class:'p',x:x.at[0]-w,y:x.at[1]-10,width:2*w,height:20,rx:10}),s('text',{x:x.at[0],y:x.at[1]+4},x.txt));
-    const go=()=>{mark(g);showArrow(t,x.p)};g.addEventListener('click',go);g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});root.append(g);
+/* ---------- small helpers ---------- */
+const $ = (id) => document.getElementById(id);
+const map = $('map'), world = $('world'), side = $('side'), query = $('q');
+function build(node, attributes, children) {
+  for (const [name, value] of Object.entries(attributes)) {
+    if (value == null || value === false) continue;
+    if (name === 'on') node.addEventListener('click', value); else node.setAttribute(name, value);
   }
-  for(const n of new Set([...t.states,...arrows.flatMap(x=>[x.p.from,x.p.to])])){const[x,y]=P[n];
-    if(n==='new')root.append(s('circle',{cx:x,cy:y,r:8,style:'fill:var(--ink)'}));
-    else if(n==='deleted')root.append(s('circle',{cx:x,cy:y,r:8,class:'st'}),s('circle',{cx:x,cy:y,r:4,style:'fill:var(--ink)'}));
-    else root.append(s('rect',{x:x-hw(n),y:y-15,width:hw(n)*2,height:30,rx:9,class:'st'}),s('text',{x,y:y+5},label(n)))}
-  return root;
+  node.append(...children.flat(9).filter((child) => child != null && child !== false));
+  return node;
 }
-function others(t){const only=DRAW[t.name];if(!only)return null;const by=new Map();
-  for(const{m,e}of movesOf(t))if(!only.includes(m.from+'>'+m.to))(by.get(e)??by.set(e,[]).get(e)).push(m);
-  return by.size?h('div',{class:'more'},h('p',{},'Not drawn: moves that jump or start from many places'),h('div',{class:'chips'},[...by].map(([e,ms])=>h('button',{on:()=>showMany(t,e,ms)},`${e.verb} (${ms.length})`)))):null}
-const mark=n=>{for(const o of document.querySelectorAll('.arr.on,.sel'))o.classList.remove('on','sel');n?.classList.add(n.classList.contains('arr')?'on':'sel')};
+const h = (tag, attributes = {}, ...children) => build(document.createElement(tag), attributes, children);
+const s = (tag, attributes = {}, ...children) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), attributes, children);
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const group = (list, keyOf) => list.reduce((groups, item) => groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]), new Map());
+const list = (value) => [value ?? []].flat();
 
-for(const r of DATA.regions){
-  const terms=(DATA.terms[r.name]||[]), a=r.area&&DATA.areas[r.area], ts=THINGS.filter(t=>t.region===r.id);
-  const n=a?all(a).length:0, mv=a?a.events.reduce((x,e)=>x+e.moves.length,0):0;
-  r.sub=a?`${plural(n,'rule')}, ${plural(mv,'move')}`:r.partial?'Mostly not described':'Not described yet';
-  const near=h('div',{class:'near'},h('h2',{},r.name),h('p',{class:'sub'},a?`${a.area}: ${plural(n,'rule')}, ${plural(mv,'move')} between states, ${plural(a.events.length,'event')}`:r.partial||'Named in the glossary. Its behaviour has not been read from the code yet.'));
-  if(ts.length)near.append(h('div',{class:'cards'},ts.map(t=>t.card=h('div',{class:'card'},h('h3',{},h('button',{class:'lnk',on:()=>openThing(t)},t.name)),diagram(t),others(t)))));
-  if(a)near.append(h('div',{class:'box'},h('h3',{},'What happens here'),h('div',{class:'evs'},a.events.map(e=>h('button',{on:()=>showEvent(e)},e.when)))));
-  near.append(h('div',{class:'chips'},terms.map(t=>h('button',{on:()=>showTerm(t,r)},t.n))));
-  r.el=h('section',{class:'region'+(a?' done':r.partial?' half':''),style:`grid-area:${r.id}`},near,
-    h('button',{class:'over','aria-label':'Open '+r.name,on:()=>openRegion(r)},h('b',{},r.name),h('span',{class:'subt'},r.sub),h('i',{class:'names'},(ts.length?ts.map(t=>t.name):terms.slice(0,5).map(t=>t.n)).map(x=>h('span',{class:'t'},x)))));
-  world.append(r.el);
+/* ---------- what the files say ---------- */
+const HOW = {'stated+observed':'Documents and code agree',observed:'In the code only',stated:'In a document only',contradicted:'Document and code disagree',inferred:'Inferred',unknown:'Unknown',unreached:'In the code, not in use'};
+const PLACE = DATA.places, DRAW = DATA.draw, WIDE = new Set(DATA.wide), HOME = DATA.home, WHERE = DATA.where, SHORT = DATA.names;
+const label = (state) => SHORT[state] ?? (state === state.toUpperCase() ? state[0] + state.slice(1).toLowerCase().replace(/_/g, ' ') : state);
+const REGION = Object.fromEntries(DATA.regions.map((region) => [region.id, region]));
+const regionOfArea = (key) => DATA.regions.find((region) => region.area === key);
+
+const EVENTS = Object.entries(DATA.areas).flatMap(([key, area]) => area.events.map((event) => ({ ...event, key })));
+const THINGS = Object.entries(DATA.areas).flatMap(([key, area]) => area.things
+  .filter((thing) => (HOME[thing.name] ?? key) === key)
+  .map((thing) => ({ ...thing, states: thing.states ?? [], key, region: WHERE[thing.name] ?? regionOfArea(key).id })));
+
+/** Every statement and move, by "<area>:<id>", with the event it sits under (none for what is always true). */
+const ENTRIES = new Map();
+const enter = (item, key, kind, event = null) => ENTRIES.set(`${key}:${item.id}`, { ref: `${key}:${item.id}`, item, key, kind, event });
+for (const event of EVENTS) {
+  for (const item of event.requires) enter(item, event.key, 'before');
+  for (const item of event.produces) enter(item, event.key, 'after');
+  for (const item of event.moves) enter(item, event.key, 'move');
+  for (const item of [...event.requires, ...event.produces, ...event.moves]) ENTRIES.get(`${event.key}:${item.id}`).event = event;
 }
-world.style.gridTemplateAreas=DATA.grid.areas;world.style.gridTemplateColumns=DATA.grid.columns;world.style.width='max-content';
-const wires=s('svg',{id:'wires'});world.append(wires);
-function drawLinks(){
-  wires.replaceChildren();
-  DATA.links.forEach((l,i)=>{
-    const a=REG[l.from].el,b=REG[l.to].el,B=e=>({x:e.offsetLeft,y:e.offsetTop,r:e.offsetLeft+e.offsetWidth,b:e.offsetTop+e.offsetHeight}),p=B(a),q=B(b);let x1,y1,x2,y2,elbow=null;
-    const beside=p.r<q.x||q.r<p.x,stacked=p.b<q.y||q.b<p.y;
-    // Two links between the same regions, one each way, sit at different places along the shared side.
-    const back=DATA.links.findIndex(o=>o.from===l.to&&o.to===l.from),at=back>=0&&back<i?.4:.72;
-    if(beside&&stacked){const right=q.x>p.r;x1=right?p.r-80:p.x+80;x2=right?q.x+80:q.r-80;[y1,y2]=p.b<q.y?[p.b,q.y]:[p.y,q.b];elbow=q.y>p.b?y2-75:y2+75}
-    else if(beside){const top=Math.max(p.y,q.y);y1=y2=top+(Math.min(p.b,q.b)-top)*at;[x1,x2]=p.r<q.x?[p.r,q.x]:[p.x,q.r]}
-    else{const left=Math.max(p.x,q.x);x1=x2=left+(Math.min(p.r,q.r)-left)*(at-.22);[y1,y2]=p.b<q.y?[p.b,q.y]:[p.y,q.b]}
-    const fy=elbow??y1,fx=elbow==null?x1:x2,L=Math.hypot(x2-fx,y2-fy),ux=(x2-fx)/L,uy=(y2-fy)/L,t=26;
-    wires.append(s('path',{d:`M${x1} ${y1}${elbow==null?'':`V${elbow}H${x2}`}L${x2} ${y2}M${x2-ux*t-uy*t*.6} ${y2-uy*t+ux*t*.6}L${x2} ${y2}L${x2-ux*t+uy*t*.6} ${y2-uy*t-ux*t*.6}`}));
-    if(!l.el){l.el=h('button',{class:'join','aria-label':l.from+' '+l.text+' '+l.to,on:()=>{showLink(l,i)}},h('em',{},String(i+1)),h('span',{},l.text));world.append(l.el)}
-    l.el.style.left=(x1+x2)/2+'px';l.el.style.top=(elbow??(y1+y2)/2)+'px';
+for (const [key, area] of Object.entries(DATA.areas)) for (const item of [...area.invariants, ...area.crossCutting]) enter(item, key, 'always');
+const ALL = [...ENTRIES.values()], MOVES = ALL.filter((entry) => entry.kind === 'move'), RULES = ALL.filter((entry) => entry.kind !== 'move');
+const wording = ({ item, kind }) => kind === 'move' ? `${item.thing}: ${label(item.from)} → ${label(item.to)}` : item.text;
+const inArea = (key) => ALL.filter((entry) => entry.key === key);
+/** The regions some entries bear on: where each is described, and where the thing it moves lives. */
+const regionsOf = (entries) => [...new Set(entries.flatMap((entry) => [regionOfArea(entry.key), REGION[DATA.regionByName[entry.item.thing]]]))].filter(Boolean);
+const movesOf = (name) => MOVES.filter((entry) => entry.item.thing === name);
+
+/** Whether a sentence names something, singular or plural. The same test as `mentions` in tools/cross.mjs. */
+const names = (text, name) => new RegExp(`(^|[^A-Za-z])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}s?([^A-Za-z]|$)`, 'i').test(text ?? '');
+const naming = (name) => RULES.filter((entry) => names(entry.item.text, name));
+
+const placesOf = (entry) => [
+  ...list(entry.item.code).filter((place) => place.file).map((place) => ({ file: place.file, lines: place.lines, entry })),
+  ...list(entry.item.document).filter((place) => place.file).map((place) => ({ file: place.file, lines: null, entry })),
+];
+const FILES = group(ALL.flatMap(placesOf), (place) => place.file);
+const isUnread = (region) => !region.area && region.id !== 'outside';
+const UNREAD = DATA.regions.filter(isUnread), OWN = DATA.regions.filter((region) => region.id !== 'outside');
+const QUESTIONS = Object.entries(DATA.areas).flatMap(([key, area]) => area.questions.map((text) => ({ key, text })));
+const WORDS = new Map([...DATA.glossary, ...Object.values(DATA.terms).flat()].map((term) => [term.n, term]));
+
+// What each area's latest change touched is marked wherever it appears.
+const FRESH = new Map();
+DATA.changes.forEach((change, at) => { if (change.latest) for (const signal of change.signals) for (const id of signal.ids) FRESH.set(`${change.key}:${id}`, at); });
+
+/** What is not settled, as lists that can be opened. */
+const UNSETTLED = {
+  disagree: ['Document and code disagree', (entry) => entry.item.status === 'contradicted'],
+  unintended: ['Looks unintended', (entry) => entry.item.suspect],
+  unsure: ['Inferred or unknown', (entry) => ['inferred', 'unknown'].includes(entry.item.status)],
+  unused: ['In the code, not in use', (entry) => entry.item.status === 'unreached'],
+};
+const unsettled = (kind, entries = ALL) => entries.filter(UNSETTLED[kind][1]);
+
+/** Links between regions. One that names no rules gets those of its first side that move or name the other's things. */
+const LINKS = DATA.links.map((link, at) => {
+  const theirs = Object.keys(DATA.regionByName).filter((name) => DATA.regionByName[name] === link.to);
+  const found = inArea(REGION[link.from].area).filter((entry) => theirs.some((name) => entry.kind === 'move' ? entry.item.thing === name : names(entry.item.text, name)));
+  const refs = link.ids.length ? link.ids : found.map((entry) => entry.ref);
+  return { ...link, refs, text: link.text || (refs.length ? plural(refs.length, 'rule') : 'linked'), at };
+});
+
+/* ---------- addresses: every view has one, so it can be shared, and Back works ---------- */
+const at = (...parts) => '#' + parts.map(encodeURIComponent).join('/');
+const TO = {
+  region: (region) => at('region', region.id), thing: (name) => at('name', name), state: (thing, state) => at('state', thing, state),
+  arrow: (thing, from, to) => at('move', thing, from, to), event: (event) => at('event', event.key, event.id), rule: (ref) => at('rule', ref),
+  file: (file) => at('file', file), link: (link) => at('link', link.from, link.to), finding: (n) => at('finding', n), change: (n) => at('change', n),
+  unsettled: (kind) => at('unsettled', kind), group: (event, thing) => at('jumps', event.key, event.id, thing), find: (text) => at('find', text),
+};
+const go = (address) => { keepPlace(); location.hash = address; };
+// Each entry in the browser's history remembers how deep it is and where the panel was scrolled to.
+let depth = 0;
+const back = () => { if (depth > 0) history.back(); else go(''); };
+const keepPlace = () => history.replaceState({ depth, top: side.scrollTop }, '');
+
+/* ---------- drawing a thing's states ---------- */
+const ARROWS = [], STATES = [];
+const isEnd = (state) => state === 'new' || state === 'deleted';
+const halfWidth = (state) => isEnd(state) ? 9 : label(state).length * 3.9 + 13;
+const halfHeight = (state) => isEnd(state) ? 9 : 15;
+
+/** The arrows of one thing: a pair of states each, with every move that makes it, and where its label sits. */
+function arrowsOf(thing) {
+  const where = PLACE[thing.name][2], only = DRAW[thing.name];
+  const pairs = group(movesOf(thing.name).filter(({ item }) => !only || only.includes(`${item.from}>${item.to}`)), ({ item }) => `${item.from}>${item.to}`);
+  const rim = (state, towards) => {
+    const [x, y] = where[state], dx = towards[0] - x, dy = towards[1] - y;
+    const reach = Math.min((halfWidth(state) + 3) / Math.abs(dx || 1e-9), (halfHeight(state) + 3) / Math.abs(dy || 1e-9));
+    return [x + dx * reach, y + dy * reach];
+  };
+  const arrows = [...pairs.values()].map((moves) => {
+    const { from, to } = moves[0].item, a = where[from], b = where[to];
+    const ordinary = moves.filter(({ event }) => !WIDE.has(event.id)), verbs = [...new Set((ordinary.length ? ordinary : moves).map(({ event }) => event.verb))];
+    const text = verbs[0] + (verbs.length > 1 ? ` +${verbs.length - 1}` : '');
+    if (from === to) {
+      const w = halfWidth(from);
+      return { moves, from, to, text, path: `M${a[0] + w * .45} ${a[1] + 17}C${a[0] + w * .6} ${a[1] + 62},${a[0] - w * .6} ${a[1] + 62},${a[0] - w * .45} ${a[1] + 17}`, at: [a[0], a[1] + 47] };
+    }
+    const dx = b[0] - a[0], dy = b[1] - a[1], length = Math.hypot(dx, dy), both = pairs.has(`${to}>${from}`);
+    const bend = both ? Math.min(46, length * .24) : 0, middle = [(a[0] + b[0]) / 2 + dy / length * bend, (a[1] + b[1]) / 2 - dx / length * bend];
+    const start = rim(from, middle), end = rim(to, middle), t = both || length <= 230 ? .5 : .4;
+    const along = (i) => (1 - t) ** 2 * start[i] + 2 * t * (1 - t) * middle[i] + t * t * end[i];
+    return { moves, from, to, text, path: `M${start}Q${middle} ${end}`, at: [along(0), along(1)] };
   });
+  // Push labels that overlap apart, a little at a time.
+  for (let round = 0; round < 40; round++) for (const a of arrows) for (const b of arrows) {
+    if (a === b || Math.abs(a.at[0] - b.at[0]) >= (a.text.length + b.text.length) * 3.8 + 18 || Math.abs(a.at[1] - b.at[1]) >= 25) continue;
+    const down = a.at[1] >= b.at[1] ? 1 : -1;
+    a.at[1] += down * 2; b.at[1] -= down * 2;
+  }
+  return arrows;
+}
+
+function diagram(thing) {
+  const [width, height, where] = PLACE[thing.name], tip = `tip-${THINGS.indexOf(thing)}`;
+  const press = (address) => ({ tabindex: 0, on: () => go(address), role: 'link' });
+  const arrows = arrowsOf(thing).map((arrow) => {
+    const half = arrow.text.length * 3.8 + 8, [x, y] = arrow.at, fresh = arrow.moves.some(({ ref }) => FRESH.has(ref)) ? ' fresh' : '';
+    const line = s('path', { d: arrow.path, class: `edge${fresh}`, 'marker-end': `url(#${tip})` });
+    const pill = s('g', { class: `arr${fresh}`, 'aria-label': `${thing.name}: ${label(arrow.from)} to ${label(arrow.to)}, ${arrow.text}`, ...press(TO.arrow(thing.name, arrow.from, arrow.to)) },
+      s('rect', { class: 'hit', x: x - half - 5, y: y - 17, width: 2 * half + 10, height: 34 }), s('rect', { class: 'p', x: x - half, y: y - 11, width: 2 * half, height: 22, rx: 11 }), s('text', { x, y: y + 5 }, arrow.text));
+    ARROWS.push({ line, pill, thing: thing.name, refs: arrow.moves.map(({ ref }) => ref) });
+    return { ...arrow, line, pill };
+  });
+  const states = [...new Set([...thing.states, ...arrows.flatMap(({ from, to }) => [from, to])])].map((state) => {
+    const [x, y] = where[state], half = halfWidth(state);
+    if (state === 'new') return s('circle', { cx: x, cy: y, r: 8, class: 'dot' });
+    if (state === 'deleted') return s('g', {}, s('circle', { cx: x, cy: y, r: 8, class: 'ring' }), s('circle', { cx: x, cy: y, r: 4, class: 'dot' }));
+    const node = s('g', { class: 'st', 'aria-label': `${thing.name}, ${label(state)}`, ...press(TO.state(thing.name, state)) }, s('rect', { x: x - half, y: y - 15, width: half * 2, height: 30, rx: 9 }), s('text', { x, y: y + 5 }, label(state)));
+    STATES.push({ node, thing: thing.name, state });
+    return node;
+  });
+  // Lines first, so none is ever drawn across a label.
+  return s('svg', { width, height, viewBox: `0 0 ${width} ${height}` },
+    s('defs', {}, s('marker', { id: tip, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 9, markerHeight: 9, markerUnits: 'userSpaceOnUse', orient: 'auto-start-reverse' }, s('path', { d: 'M0 0L10 5L0 10z', fill: 'context-stroke' }))),
+    arrows.map(({ line }) => line), states, arrows.map(({ pill }) => pill));
+}
+
+/** Moves a dense thing's drawing leaves out, as buttons under it: one per event. */
+function undrawn(thing) {
+  const only = DRAW[thing.name];
+  const rest = only ? movesOf(thing.name).filter(({ item }) => !only.includes(`${item.from}>${item.to}`)) : [];
+  if (!rest.length) return null;
+  return h('div', { class: 'more' }, h('p', {}, 'Not drawn: moves that jump or start from many places'),
+    h('div', { class: 'chips' }, [...group(rest, ({ event }) => event)].map(([event, moves]) => h('button', { on: () => go(TO.group(event, thing.name)) }, `${event.when} (${moves.length})`))));
+}
+
+/* ---------- the map ---------- */
+/** What is not settled in a region: one line, and a total for a block too small to hold it. Null when there is nothing. */
+function trustOf(region) {
+  if (!region.area) return null;
+  const own = inArea(region.area), disagree = unsettled('disagree', own).length, unintended = unsettled('unintended', own).length, questions = DATA.areas[region.area].questions.length;
+  const total = disagree + unintended + questions;
+  if (!total) return null;
+  const parts = [disagree && plural(disagree, 'disagreement'), unintended && `${unintended} ${unintended === 1 ? 'looks' : 'look'} unintended`, questions && plural(questions, 'question')];
+  return { line: parts.filter(Boolean).join(' · '), short: `${total} not settled` };
+}
+function ageOf(area) {
+  if (area.since > 0) return `${plural(area.since, 'commit')} to its files since`;
+  if (area.since === 0) return 'up to date';
+  return area.behind ? 'read before the latest commit in the index' : null;
+}
+const summaryOf = (region) => {
+  if (region.area) return `${plural(RULES.filter((entry) => entry.key === region.area).length, 'rule')}, ${plural(MOVES.filter((entry) => entry.key === region.area).length, 'move')}`;
+  return region.partial ? 'Mostly not described' : region.id === 'outside' ? 'Not ours to describe' : 'Not described yet';
+};
+const wordsOf = (region) => DATA.terms[region.name] ?? [];
+
+for (const region of DATA.regions) {
+  const area = DATA.areas[region.area], things = THINGS.filter((thing) => thing.region === region.id), changed = area && ALL.filter((entry) => entry.key === region.area && FRESH.has(entry.ref)).length;
+  region.summary = summaryOf(region);
+  region.trust = trustOf(region);
+  region.age = area ? ageOf(area) : null;
+  const near = h('div', { class: 'near' }, h('h2', {}, region.name), h('p', { class: 'sub' }, [region.summary, region.trust?.line, region.age].filter(Boolean).join(' · ')),
+    things.length > 0 && h('div', { class: 'cards' }, things.map((thing) => thing.card = h('div', { class: 'card' }, h('h3', {}, h('button', { class: 'lnk', on: () => go(TO.thing(thing.name)) }, thing.name)), diagram(thing), undrawn(thing)))),
+    area && h('div', { class: 'box' }, h('h3', {}, 'What happens here'), h('div', { class: 'evs' }, EVENTS.filter((event) => event.key === region.area).map((event) => h('button', { on: () => go(TO.event(event)) }, event.when)))),
+    h('div', { class: 'chips' }, wordsOf(region).map((term) => h('button', { on: () => go(TO.thing(term.n)) }, term.n))));
+  const over = h('button', { class: 'over', 'aria-label': `Open ${region.name}`, on: () => go(TO.region(region)) }, h('b', {}, region.name), h('span', { class: 'sum' }, region.summary),
+    (things.length ? things.map((thing) => thing.name) : wordsOf(region).slice(0, 5).map((term) => term.n)).map((name) => h('span', { class: 't' }, name)),
+    region.trust && [h('i', { class: 'long' }, region.trust.line), h('i', { class: 'short' }, region.trust.short)], region.age && h('span', { class: 't' }, region.age), changed > 0 && h('span', { class: 't' }, `${changed} changed lately`));
+  region.el = h('section', { class: `region${area ? ' done' : region.partial ? ' half' : ''}`, 'aria-label': region.name, style: `grid-area:${region.id}` }, near, over);
+  region.el.addEventListener('pointerenter', () => showLinks(region.id));
+  region.el.addEventListener('pointerleave', () => showLinks(null));
+  world.append(region.el);
+}
+Object.assign(world.style, { gridTemplateAreas: DATA.grid.areas, gridTemplateColumns: DATA.grid.columns, width: 'max-content' });
+
+/* ---------- links between regions, drawn in the gaps so none crosses a block ---------- */
+const GAP = 150;
+const wires = s('svg', { id: 'wires' });
+world.prepend(wires);
+map.classList.toggle('quiet', LINKS.length > 12);
+for (const link of LINKS) {
+  link.wire = s('path');
+  link.badge = h('button', { class: 'join', 'aria-label': `${REGION[link.from].name} to ${REGION[link.to].name}: ${link.text}`, on: () => go(TO.link(link)) }, String(link.at + 1));
+  wires.append(link.wire); world.append(link.badge);
+}
+/** The rows and columns each region fills, read from the grid's own text. */
+const CELLS = (() => {
+  const rows = [...DATA.grid.areas.matchAll(/"([^"]*)"/g)].map((match) => match[1].trim().split(/\s+/));
+  return Object.fromEntries(DATA.regions.map(({ id }) => {
+    const spots = rows.flatMap((row, r) => row.flatMap((cell, c) => cell === id ? [[r, c]] : []));
+    const [r, c] = [spots.map((spot) => spot[0]), spots.map((spot) => spot[1])];
+    return [id, { top: Math.min(...r), bottom: Math.max(...r), left: Math.min(...c), right: Math.max(...c) }];
+  }));
+})();
+/** The points a link passes through: straight between neighbours, otherwise along the gaps. */
+function routeOf(link) {
+  const boxOf = (id) => { const el = REGION[id].el; return { x: el.offsetLeft, y: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight }; };
+  const from = boxOf(link.from), to = boxOf(link.to), a = CELLS[link.from], b = CELLS[link.to];
+  const sameRow = a.top <= b.bottom && b.top <= a.bottom, sameColumn = a.left <= b.right && b.left <= a.right;
+  const returns = LINKS.some((other) => other.from === link.to && other.to === link.from && other.at < link.at), share = returns ? .4 : .72;
+  if (sameRow && (b.left === a.right + 1 || a.left === b.right + 1)) {
+    const top = Math.max(from.y, to.y), y = top + (Math.min(from.b, to.b) - top) * share;
+    return from.r < to.x ? [[from.r, y], [to.x, y]] : [[from.x, y], [to.r, y]];
+  }
+  if (sameColumn && (b.top === a.bottom + 1 || a.top === b.bottom + 1)) {
+    const left = Math.max(from.x, to.x), x = left + (Math.min(from.r, to.r) - left) * (share - .22);
+    return from.b < to.y ? [[x, from.b], [x, to.y]] : [[x, from.y], [x, to.b]];
+  }
+  const lane = ((link.at % 7) - 3) * 16, port = (box, turn) => box.x + 70 + ((link.at * 3 + turn) % 9) * (box.r - box.x - 140) / 8;
+  const rowTop = (row) => Math.min(...DATA.regions.filter(({ id }) => CELLS[id].top === row).map(({ el }) => el.offsetTop));
+  const below = (row) => { const next = rowTop(row + 1); return (Number.isFinite(next) ? next - GAP / 2 : world.offsetHeight + GAP / 2) + lane; };
+  const down = b.top > a.bottom, up = b.bottom < a.top;
+  const leave = up ? below(a.top - 1) : below(a.bottom), arrive = down ? below(b.top - 1) : up ? below(b.bottom) : leave;
+  const x1 = port(from, 0), x2 = port(to, 4), start = [x1, up ? from.y : from.b], end = [x2, down ? to.y : to.b];
+  if (leave === arrive) return [start, [x1, leave], [x2, leave], end];
+  const beside = (from.x < to.x ? to.x - GAP / 2 : to.r + GAP / 2) + lane;
+  return [start, [x1, leave], [beside, leave], [beside, arrive], [x2, arrive], end];
+}
+function drawLinks() {
+  for (const link of LINKS) {
+    const points = routeOf(link), [before, end] = points.slice(-2), length = Math.hypot(end[0] - before[0], end[1] - before[1]) || 1;
+    const ux = (end[0] - before[0]) / length * 26, uy = (end[1] - before[1]) / length * 26;
+    link.wire.setAttribute('d', `M${points.join('L')}M${end[0] - ux - uy * .6} ${end[1] - uy + ux * .6}L${end}L${end[0] - ux + uy * .6} ${end[1] - uy - ux * .6}`);
+    const spans = points.slice(1).map((point, i) => [points[i], point]);
+    const [p, q] = spans.reduce((longest, span) => Math.hypot(span[0][0] - span[1][0], span[0][1] - span[1][1]) > Math.hypot(longest[0][0] - longest[1][0], longest[0][1] - longest[1][1]) ? span : longest);
+    Object.assign(link.badge.style, { left: `${(p[0] + q[0]) / 2}px`, top: `${(p[1] + q[1]) / 2}px` });
+  }
+}
+let openRegion = null, openLink = null;
+function showLinks(pointedAt) {
+  const id = pointedAt ?? openRegion;
+  for (const link of LINKS) {
+    const lit = link === openLink || link.from === id || link.to === id;
+    link.wire.classList.toggle('lit', lit); link.badge.classList.toggle('lit', lit);
+  }
 }
 
 /* ---------- moving about ---------- */
-let v={x:0,y:0,k:.3},anim=0;
-const calm=matchMedia('(prefers-reduced-motion: reduce)');
-function apply(){world.style.transform=`translate(${v.x}px,${v.y}px) scale(${v.k})`;world.style.setProperty('--k',1/v.k);map.classList.toggle('far',v.k<.42);map.classList.toggle('narrow',v.k<.2);
-  const px=960*v.k;for(const n of world.querySelectorAll('.names'))n.style.display=px<190?'none':'';
-  if(v.k<.42)for(const o of world.querySelectorAll('.over')){const b=o.firstElementChild;b.style.removeProperty('font-size');const full=parseFloat(getComputedStyle(b).fontSize);for(let f=1;f>.5&&(b.scrollWidth>b.clientWidth+1||b.offsetTop+b.offsetHeight>o.clientHeight);f-=.08)b.style.setProperty('font-size',full*f+'px','important')}}
-const box=e=>{let x=0,y=0,n=e;while(n&&n!==world){x+=n.offsetLeft;y+=n.offsetTop;n=n.offsetParent}return[x,y,e.offsetWidth,e.offsetHeight]};
-function fit([x,y,w,hh],o={}){const p=o.pad??24,W=map.clientWidth-2*p,H=map.clientHeight-2*p;let k=Math.min(W/w,H/hh,o.max??1.4),top=false;if(o.min&&k<o.min){k=o.min;top=true}
-  const to={k,x:p+(W-w*k)/2-x*k,y:p+(top?0:(H-hh*k)/2)-y*k};if(top&&w*k>W)to.x=p-x*k;fly(to,o.now)}
-function fly(to,now){cancelAnimationFrame(anim);if(now||calm.matches){v=to;apply();return}const from={...v},t0=performance.now();
-  const step=t=>{const q=Math.min(1,(t-t0)/420),e=1-(1-q)**3,k=from.k*(to.k/from.k)**e,f=to.k===from.k?e:(k-from.k)/(to.k-from.k);v={k,x:from.x+(to.x-from.x)*f,y:from.y+(to.y-from.y)*f};apply();if(q<1)anim=requestAnimationFrame(step)};anim=requestAnimationFrame(step)}
-const whole=now=>{const n=map.clientWidth<700;fit([0,0,world.offsetWidth,world.offsetHeight+(n?420:0)],{pad:n?6:14,now})};
-const zoom=(f,cx=map.clientWidth/2,cy=map.clientHeight/2,now)=>{const k=Math.max(.08,Math.min(2.5,v.k*f)),r=k/v.k,to={k,x:cx-(cx-v.x)*r,y:cy-(cy-v.y)*r};if(now){cancelAnimationFrame(anim);v=to;apply()}else fly(to)};
-$('in').onclick=()=>zoom(1.6);$('out').onclick=()=>zoom(1/1.6);$('all').onclick=()=>{mark();whole();home()};
-map.addEventListener('wheel',e=>{e.preventDefault();const r=map.getBoundingClientRect();zoom(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0016)),e.clientX-r.left,e.clientY-r.top,true)},{passive:false});
-const pts=new Map();let moved=0;
-map.addEventListener('pointerdown',e=>{if(e.target.closest('#ctl'))return;if(!pts.size)moved=0;pts.set(e.pointerId,[e.clientX,e.clientY]);cancelAnimationFrame(anim)});
-addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const old=[...pts.values()].map(q=>[...q]);const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;moved+=Math.abs(dx)+Math.abs(dy);if(moved<6)return;map.classList.add('drag');
-  if(pts.size===1){v.x+=dx;v.y+=dy;apply()}else{const q=[...pts.values()],D=a=>Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1,r=map.getBoundingClientRect();zoom(D(q)/D(old),(q[0][0]+q[1][0])/2-r.left,(q[0][1]+q[1][1])/2-r.top,true)}});
-for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{pts.delete(e.pointerId);if(!pts.size)map.classList.remove('drag')});
-map.addEventListener('click',e=>{if(moved>=6){e.stopPropagation();e.preventDefault();moved=0}},true);
+const DETAIL = .8; // Below this zoom a diagram's text is under 11px, so blocks show their summary instead.
+let view = { x: 0, y: 0, k: .3 }, frame = 0, settling = 0, target = null;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+function apply() {
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+  world.style.setProperty('--k', 1 / view.k);
+  const far = view.k < DETAIL;
+  map.classList.toggle('far', far); map.classList.toggle('narrow', view.k < .2); map.classList.toggle('tiny', view.k < .1);
+  if (far) fitNames();
+  clearTimeout(settling); settling = setTimeout(skipHidden, 120);
+}
+/** Shrinks a region's name until it fits its block, then leaves out whole lines that do not fit. What is not settled always stays. */
+function fitNames() {
+  for (const over of world.querySelectorAll('.over')) {
+    const name = over.firstElementChild;
+    name.style.removeProperty('font-size');
+    const full = parseFloat(getComputedStyle(name).fontSize);
+    for (let f = 1; f > .4 && (name.scrollWidth > name.clientWidth + 1 || name.offsetTop + name.offsetHeight > over.clientHeight); f -= .08) name.style.fontSize = `${full * f}px`;
+    const lines = [...over.querySelectorAll('.t,.sum')];
+    for (const line of lines) line.hidden = false;
+    for (const line of lines.reverse()) if (over.scrollHeight > over.clientHeight + 1) line.hidden = true;
+  }
+}
+/** Leaves what is out of view out of the tab order; the panel still reaches all of it. */
+function skipHidden() {
+  const pane = map.getBoundingClientRect();
+  for (const node of world.querySelectorAll('button,.arr,.st')) {
+    const box = node.getBoundingClientRect(), seen = box.right > pane.left && box.left < pane.right && box.bottom > pane.top && box.top < pane.bottom;
+    node.setAttribute('tabindex', seen ? 0 : -1);
+  }
+}
+/** Where nodes sit in the world, whatever the zoom. */
+function boxOf(...nodes) {
+  const origin = world.getBoundingClientRect(), rects = nodes.map((node) => node.getBoundingClientRect());
+  const left = Math.min(...rects.map((r) => r.left)), top = Math.min(...rects.map((r) => r.top));
+  return { x: (left - origin.left) / view.k, y: (top - origin.top) / view.k, w: (Math.max(...rects.map((r) => r.right)) - left) / view.k, h: (Math.max(...rects.map((r) => r.bottom)) - top) / view.k };
+}
+/** Brings a box into view, no smaller than `min`: what does not fit then starts at its top left. */
+function fit({ x, y, w, h: high }, { min = 0, max = 1.4, foot = 0, now = false } = {}) {
+  const pad = 10, W = map.clientWidth - 2 * pad, H = map.clientHeight - 2 * pad - foot;
+  const k = Math.max(min, Math.min(W / w, H / high, max));
+  fly({ k, x: pad + Math.max(0, (W - w * k) / 2) - x * k, y: pad + Math.max(0, (H - high * k) / 2) - y * k }, now);
+}
+function fly(to, now) {
+  cancelAnimationFrame(frame);
+  if (now || calm.matches) { view = to; apply(); return; }
+  const from = { ...view }, began = performance.now();
+  const step = (time) => {
+    // A frame's time is when the frame began, which on a busy page is before this flight did.
+    const t = Math.max(0, Math.min(1, (time - began) / 420)), eased = 1 - (1 - t) ** 3, k = from.k * (to.k / from.k) ** eased, f = to.k === from.k ? eased : (k - from.k) / (to.k - from.k);
+    view = { k, x: from.x + (to.x - from.x) * f, y: from.y + (to.y - from.y) * f };
+    apply();
+    if (t < 1) frame = requestAnimationFrame(step);
+  };
+  frame = requestAnimationFrame(step);
+}
+function zoom(by, x = map.clientWidth / 2, y = map.clientHeight / 2, now = false) {
+  const k = Math.max(.04, Math.min(2.5, view.k * by)), r = k / view.k;
+  fly({ k, x: x - (x - view.x) * r, y: y - (y - view.y) * r }, now);
+}
+const pan = (x, y) => fly({ ...view, x: view.x + x, y: view.y + y });
+/** Shows a target: a thing's diagram, one region, two linked regions, or everything. */
+function look(next = target, now = false) {
+  target = next;
+  if (next?.thing) { const card = next.thing.card, svg = card.querySelector('svg'), name = boxOf(card.querySelector('h3')), box = boxOf(svg); fit({ x: box.x - 12, y: name.y - 12, w: box.w + 24, h: box.y + box.h - name.y + 24 }, { min: DETAIL, now }); }
+  else if (next?.regions?.length === 1) fit(boxOf(next.regions[0].el), { min: DETAIL, max: 1, now });
+  else if (next?.regions) fit(boxOf(...next.regions.map((region) => region.el)), { max: .7, now });
+  else {
+    // A narrow pane fills its width and runs on downwards: names stay readable, and the panel lists every area.
+    const min = map.clientWidth < 700 ? (map.clientWidth - 20) / world.offsetWidth : 0;
+    fit({ x: 0, y: 0, w: world.offsetWidth, h: world.offsetHeight }, { foot: 54, min, max: .7, now });
+  }
+}
+const sameTarget = (a, b) => a?.thing === b?.thing && String(a?.regions?.map(({ id }) => id)) === String(b?.regions?.map(({ id }) => id));
 
-/* ---------- side panel ---------- */
-const trail=[];
-function show(fn,...kids){if(trail.at(-1)!==fn&&fn)trail.push(fn);side.replaceChildren(...(trail.length>1?[h('button',{class:'back',on:()=>{trail.pop();const f=trail.pop()||home;f()}},'← Back')]:[]),...kids.flat(9).filter(Boolean));side.scrollTop=0}
-function rule(x,key,extra){
-  const d=h('div',{class:'ev'});d.hidden=true;
-  for(const c of[x.code??[]].flat())d.append(h('div',{},c.looked?'Looked in '+c.looked.join(', ')+': '+(c.says||'not found'):[h('code',{},c.file+(c.lines?':'+c.lines:'')),c.says?' '+c.says:'']));
-  for(const c of[x.document??[]].flat())d.append(h('div',{},`${c.file}${c.where?', '+c.where:''}: “${c.quote||''}”`));
-  if(x.note)d.append(h('div',{},x.note));
-  const b=h('button',{class:'row','aria-expanded':'false',on:()=>{d.hidden=!d.hidden;b.setAttribute('aria-expanded',!d.hidden)}},x.text||`${x.thing}: ${label(x.from)} → ${label(x.to)}`,
-    h('span',{class:'tag'},x.status==='contradicted'?h('b',{},HOW[x.status]):HOW[x.status],x.suspect?[' · ',h('b',{},'looks unintended')]:null,extra?' · '+extra:null,' · '+x.id),d);
-  return b;
-}
-const refs=ids=>ids.map(i=>rule(IDX[i].x,IDX[i].key,DATA.areas[IDX[i].key].area));
-const sect=(t,list)=>list.length?[h('h2',{},t),...list]:[];
-const nav=(title,sub,on,num)=>h('button',{class:'row',on},num?h('span',{class:'num'},String(num)):null,h('b',{},title),sub?h('span',{class:'mute'},sub):null);
-function home(){
-  trail.length=0;
-  const done=DATA.regions.filter(r=>r.area).length,q=h('input',{id:'q',type:'search',placeholder:'Find a rule, thing or word','aria-label':'Find a rule, thing or word'}),out=h('div');
-  const rest=h('div',{},h('h1',{},DATA.headline),
-    h('p',{},`${done} of ${DATA.regions.length} regions have been read from the code.`),
-    h('div',{class:'key'},h('span',{},'Described'),h('span',{class:'h'},'Partly'),h('span',{class:'n'},'Only named')),
-    h('p',{class:'mute'},'Tap a region to go in. Pinch, scroll or drag to move.'),
-    sect('Worth a look',DATA.findings.map(f=>nav(f.text,null,()=>showFinding(f)))),
-    sect('Where regions meet',DATA.links.map((l,i)=>nav(`${REG[l.from].name} → ${REG[l.to].name}`,l.why||l.text,()=>showLink(l,i),i+1))),
-    sect('Go to',DATA.regions.map(r=>nav(r.name,r.sub,()=>openRegion(r)))),
-    h('h2',{},'What this is true of'),h('p',{class:'mute'},Object.values(DATA.areas).map(a=>`${a.area}: ${a.commit}`).join(' · ')+'. '+(DATA.foot||'')+' Read from code, not run.'));
-  q.addEventListener('input',()=>{const w=q.value.trim().toLowerCase();rest.hidden=w.length>1;out.replaceChildren();if(w.length<2)return;
-    const has=t=>String(t).toLowerCase().includes(w),T=THINGS.filter(t=>has(t.name)).map(t=>nav(t.name,'Thing with states',()=>openThing(t))),
-    G=DATA.regions.flatMap(r=>(DATA.terms[r.name]||[]).filter(t=>has(t.n)).map(t=>nav(t.n,'Word in '+r.name,()=>showTerm(t,r)))),
-    R=Object.values(IDX).filter(z=>z.x.text&&has(z.x.text));
-    out.append(...T,...G,h('p',{class:'mute',style:'margin-top:14px'},R.length>40?`First 40 of ${R.length} rules`:plural(R.length,'rule')),...R.slice(0,40).map(z=>rule(z.x,z.key,DATA.areas[z.key].area)))});
-  show(home,q,out,rest);
-}
-function openRegion(r){mark();fit(box(r.el),{min:map.clientWidth<700?.44:.45});
-  const a=r.area&&DATA.areas[r.area],ts=THINGS.filter(t=>t.region===r.id),links=DATA.links.map((l,i)=>[l,i]).filter(([l])=>l.from===r.id||l.to===r.id);
-  const st=a?all(a):[];
-  show(()=>openRegion(r),h('h1',{},r.name),h('p',{},a?`${a.area}, as of ${a.commit}. ${plural(st.length,'rule')}.`:r.partial||'Only named so far. The words below come from the glossary; nobody has read how this part behaves.'),
-    sect('Things with states',ts.map(t=>nav(t.name,t.meaning,()=>openThing(t)))),
-    sect('Meets',links.map(([l,i])=>nav(`${REG[l.from].name} → ${REG[l.to].name}`,l.why||l.text,()=>showLink(l,i),i+1))),
-    a?[sect(`Document and code disagree (${st.filter(x=>x.status==='contradicted').length})`,st.filter(x=>x.status==='contradicted').map(x=>rule(x,r.area))),
-      sect('Looks unintended',st.filter(x=>x.suspect&&x.status!=='contradicted').map(x=>rule(x,r.area))),
-      sect('What happens here',a.events.map(e=>nav(e.when,e.who,()=>showEvent(e)))),
-      sect('Always true',[...a.invariants,...a.crossCutting].map(x=>rule(x,r.area))),
-      sect('Open questions',a.questions.map(t=>h('p',{},t)))]:sect('Words',(DATA.terms[r.name]||[]).map(t=>nav(t.n,t.d))));
-}
-function openThing(t){mark(t.card);const c=box(t.card),pic=t.card.querySelector('svg'),w=pic?Math.min(c[2],+pic.getAttribute('width')+28):c[2];fit([c[0]+(c[2]-w)/2,c[1],w,c[3]],{pad:30,min:.45});
-  const by=new Map();for(const{m,e}of movesOf(t))(by.get(e)??by.set(e,[]).get(e)).push(m);
-  show(()=>openThing(t),h('h1',{},t.name),h('p',{},t.meaning),REG[t.region].partial?h('p',{class:'mute'},REG[t.region].partial):null,
-    sect('What moves it',[...by].map(([e,ms])=>nav(e.when,ms.length>8?ms.length+' moves':ms.map(m=>`${label(m.from)} → ${label(m.to)}`).join(', '),()=>showEvent(e)))));
-}
-function showMany(t,e,ms){const to=new Map();for(const m of ms)(to.get(m.to)??to.set(m.to,[]).get(m.to)).push(m);
-  show(()=>showMany(t,e,ms),h('h1',{},`${t.name}: ${e.verb}`),h('p',{},e.when),h('p',{class:'mute'},'By '+e.who),
-    [...to].map(([k,l])=>[h('h2',{},'To '+(k==='deleted'?'deleted':label(k))),h('p',{},'From '+l.map(m=>label(m.from)).join(', ')),rule(l[0],e.area)]),h('h2',{},h('button',{class:'lnk',on:()=>showEvent(e)},'All the rules of this event')))}
-function showArrow(t,p){show(()=>showArrow(t,p),h('h1',{},`${label(p.from)} → ${label(p.to)}`),h('p',{},`${t.name}. ${plural(new Set(p.list.map(z=>z.e)).size,'event')} can do this.`),
-  p.list.map(({m,e})=>[h('h2',{},h('button',{class:'lnk',on:()=>showEvent(e)},e.when)),h('p',{class:'mute'},'By '+e.who),rule(m,t.area)]).flat(),h('p',{class:'mute',style:'margin-top:12px'},'Tap an event to read its rules.'))}
-function showEvent(e){show(()=>showEvent(e),h('h1',{},e.when),h('p',{},'By '+e.who),sect('Rules before',e.requires.map(x=>rule(x,e.area))),sect('What follows',e.produces.map(x=>rule(x,e.area))),sect('What it moves',e.moves.map(m=>rule(m,e.area))))}
-function showLink(l,i){const a=box(REG[l.from].el),b=box(REG[l.to].el);mark(l.el);const x=l.el.offsetLeft,y=l.el.offsetTop,w=Math.min(1500,map.clientWidth/.5);fit([x-w/2,y-w*.36,w,w*.72],{max:.6});
-  show(()=>showLink(l,i),h('h1',{},`${REG[l.from].name} → ${REG[l.to].name}`),h('p',{},l.why),sect('Rules that cross here',refs(l.ids)))}
-function showFinding(f){show(()=>showFinding(f),h('h1',{},f.text),h('p',{},f.why),f.code?h('p',{class:'ev'},'Read in ',h('code',{},f.code)):null,sect('The rules involved',refs(f.ids)))}
-function showTerm(t,r){show(()=>showTerm(t,r),h('h1',{},t.n),h('p',{},t.d),t.q?[h('h2',{},'Unsettled'),h('p',{},t.q)]:null,h('p',{class:'mute'},'A word in '+r.name+', from the glossary.'))}
+$('in').onclick = () => zoom(1.6);
+$('out').onclick = () => zoom(1 / 1.6);
+$('all').onclick = () => { if (location.hash.length > 1) go(''); look(null); };
+map.addEventListener('wheel', (e) => { e.preventDefault(); const r = map.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), e.clientX - r.left, e.clientY - r.top, true); }, { passive: false });
+const fingers = new Map();
+let dragged = 0;
+map.addEventListener('pointerdown', (e) => { if (e.target.closest('#ctl')) return; if (!fingers.size) dragged = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); cancelAnimationFrame(frame); });
+addEventListener('pointermove', (e) => {
+  const finger = fingers.get(e.pointerId);
+  if (!finger) return;
+  const before = [...fingers.values()].map((p) => [...p]), dx = e.clientX - finger[0], dy = e.clientY - finger[1];
+  [finger[0], finger[1]] = [e.clientX, e.clientY];
+  dragged += Math.abs(dx) + Math.abs(dy);
+  if (dragged < 6) return;
+  map.classList.add('drag');
+  if (fingers.size === 1) { view = { ...view, x: view.x + dx, y: view.y + dy }; apply(); return; }
+  const after = [...fingers.values()], apart = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, r = map.getBoundingClientRect();
+  zoom(apart(after) / apart(before), (after[0][0] + after[1][0]) / 2 - r.left, (after[0][1] + after[1][1]) / 2 - r.top, true);
+});
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { fingers.delete(e.pointerId); if (!fingers.size) map.classList.remove('drag'); });
+map.addEventListener('click', (e) => { if (dragged >= 6) { e.stopPropagation(); e.preventDefault(); dragged = 0; } }, true);
 
-let atHome=true;drawLinks();whole(true);home();
-const ro=new ResizeObserver(()=>{drawLinks();if(trail.length===1)whole(true)});ro.observe(map);
-self.__map={THINGS,DATA,IDX};
+/* ---------- pieces of the panel ---------- */
+const section = (title, rows) => rows.length ? [h('h2', {}, title), rows] : [];
+const row = (address, title, sub, number) => h('a', { class: 'row', href: address || '#' }, number && h('span', { class: 'num' }, String(number)), h('b', {}, title), sub && h('span', { class: 'mute' }, sub));
+const eventRow = (event, sub = `By ${event.who}`) => row(TO.event(event), event.when, sub);
+function copyButton(text, name) {
+  if (!navigator.clipboard) return null;
+  const button = h('button', { class: 'small', on: async () => {
+    const done = await navigator.clipboard.writeText(text()).then(() => true, () => false);
+    button.textContent = done ? 'Copied' : 'Could not copy';
+    setTimeout(() => { button.textContent = name; }, 1600);
+  } }, name);
+  return button;
+}
+const linkTo = (address) => () => location.href.split('#')[0] + address;
+/** Where one statement comes from and what it hangs together with. */
+function evidenceOf(entry) {
+  const { item, event, key } = entry, first = list(item.code).find((place) => place.file);
+  const followers = ALL.filter((other) => other.key === key && other.item.follows?.includes(item.id));
+  const rules = (title, refs) => refs.length > 0 && h('div', {}, title, refs.map((ref, i) => [i ? ', ' : ' ', h('a', { href: TO.rule(ref) }, ref.split(':')[1])]));
+  return [
+    list(item.code).map((place) => h('div', {}, place.looked ? `Looked in ${place.looked.join(', ')}: ${place.says ?? 'not found'}`
+      : [h('a', { href: TO.file(place.file) }, h('code', {}, place.file + (place.lines ? `:${place.lines}` : ''))), place.says ? ` ${place.says}` : ''])),
+    list(item.document).map((place) => h('div', {}, h('a', { href: TO.file(place.file) }, place.file), `${place.where ? `, ${place.where}` : ''}: “${place.quote ?? ''}”`)),
+    item.note && h('div', {}, item.note),
+    event && h('div', {}, 'Part of ', h('a', { href: TO.event(event) }, event.when)),
+    rules('Follows from', (item.follows ?? []).map((id) => `${key}:${id}`).filter((ref) => ENTRIES.has(ref))), rules('What follows from it:', followers.map(({ ref }) => ref)),
+    FRESH.has(entry.ref) && h('div', {}, 'Changed in ', h('a', { href: TO.change(FRESH.get(entry.ref)) }, DATA.changes[FRESH.get(entry.ref)].title || DATA.changes[FRESH.get(entry.ref)].to)),
+    copyButton(linkTo(TO.rule(entry.ref)), 'Copy link'), first && copyButton(() => first.file + (first.lines ? `:${first.lines}` : ''), 'Copy path'),
+    first && DATA.source && h('a', { class: 'small', href: DATA.source.replace('{file}', first.file).replace('{line}', String(first.lines ?? 1).split('-')[0]), target: '_blank', rel: 'noopener' }, 'Open source'),
+  ];
+}
+function ruleRow(entry, { open = false, lead = null } = {}) {
+  const { item, key } = entry, detail = h('div', { class: 'ev' }, evidenceOf(entry));
+  const set = (shown) => { if (shown) detail.removeAttribute('hidden'); else detail.setAttribute('hidden', 'until-found'); head.setAttribute('aria-expanded', shown); };
+  const status = item.status === 'contradicted' ? h('b', {}, HOW[item.status]) : HOW[item.status];
+  const head = h('button', { class: 'row', on: () => set(detail.hasAttribute('hidden')) }, lead && h('span', { class: 'mute' }, lead), wording(entry),
+    h('span', { class: 'tag' }, status, item.suspect && [' · ', h('b', {}, 'looks unintended')], FRESH.has(entry.ref) && [' · ', h('b', { class: 'fresh' }, 'changed lately')], ` · ${DATA.areas[key].area} ${item.id}`));
+  detail.addEventListener('beforematch', () => set(true)); // Find in page reaches closed evidence and opens it.
+  set(open);
+  return h('div', { class: 'rule' }, head, detail);
+}
+const ruleRows = (entries) => entries.map((entry) => ruleRow(entry));
+/** Rules under a heading per region, folded where there are many. */
+const byRegion = (entries, open = 8) => [...group(entries, (entry) => entry.key)].map(([key, own]) =>
+  h('details', { open: own.length <= open ? '' : null }, h('summary', {}, `${regionOfArea(key).name}: ${own.length}`), ruleRows(own)));
+/** The reminder that silence is not safety. */
+const unreadNote = (lead = 'Not read yet, so this says nothing about') => UNREAD.length > 0 && h('p', { class: 'unread' }, `${lead} ${UNREAD.map((region) => region.name).join(', ')}.`);
+const signalRow = (change, signal) => h('div', signal.decide ? { class: 'decide' } : {}, h('p', {}, signal.decide && h('b', {}, 'Needs a decision. '), signal.text),
+  ruleRows(signal.ids.map((id) => ENTRIES.get(`${change.key}:${id}`)).filter(Boolean)));
+
+/* ---------- search ---------- */
+/** A word without its ending, so "renewal" finds "renewed" and "renew". Paths and short words stay whole. */
+const stem = (word) => /[/.:_\d]/.test(word) || word.length < 5 ? word : word.replace(/(?:ations?|ings?|als?|ed|ers?|es|s)$/, (ending) => word.length - ending.length >= 4 ? '' : ending);
+function matcher(text) {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean).map(stem);
+  return (...fields) => { const all = fields.filter(Boolean).join(' ').toLowerCase(); return words.every((word) => all.includes(word)); };
+}
+const sourceText = ({ item }) => [...list(item.code).flatMap((place) => [place.file, place.says]), ...list(item.document).flatMap((place) => [place.file, place.where, place.quote]), item.note].join(' ');
+function search(text) {
+  const has = matcher(text), id = text.toLowerCase(), isId = (entry) => [entry.item.id, entry.ref].some((name) => name.toLowerCase() === id);
+  const path = text.replace(/:\d+(-\d+)?$/, ''), hasPath = matcher(path);
+  const rules = ALL.filter((entry) => isId(entry) || has(wording(entry), HOW[entry.item.status], entry.event?.verb));
+  const cited = /[/.]/.test(text) ? [] : ALL.filter((entry) => !rules.includes(entry) && has(sourceText(entry)));
+  const known = [...new Set([...THINGS.map(({ name }) => name), ...Object.keys(DATA.regionByName), ...WORDS.keys()])];
+  return [
+    ['Files', [...FILES].filter(([file]) => hasPath(file)).map(([file, places]) => row(TO.file(file), file, `${plural(new Set(places.map(({ entry }) => entry.ref)).size, 'rule or move', 'rules and moves')}`))],
+    ['Areas', DATA.regions.filter((region) => has(region.name)).map((region) => row(TO.region(region), region.name, region.summary))],
+    ['Things and words', known.filter((name) => has(name)).map((name) => row(TO.thing(name), name, WORDS.get(name)?.d ?? THINGS.find((thing) => thing.name === name)?.meaning))],
+    ['States', THINGS.flatMap((thing) => thing.states.filter((state) => has(state, label(state))).map((state) => row(TO.state(thing.name, state), `${thing.name}: ${label(state)}`)))],
+    ['What happens', EVENTS.filter((event) => has(event.when, event.verb, event.who)).map((event) => eventRow(event))],
+    ['Rules and moves', ruleRows(rules)],
+    ['Open questions', [...QUESTIONS.filter((q) => has(q.text)).map((q) => row(TO.region(regionOfArea(q.key)), q.text, DATA.areas[q.key].area)), ...DATA.glossary.filter((term) => term.q && has(term.n, term.q)).map((term) => row(TO.thing(term.n), term.q, 'From the glossary'))]],
+    ['Changes', DATA.changes.flatMap((change, n) => has(change.title, ...change.signals.map((signal) => signal.text)) ? [row(TO.change(n), change.title || change.to, `${change.from ?? ''} → ${change.to}`)] : [])],
+    ['Named in the evidence', ruleRows(cited)],
+  ].filter(([, rows]) => rows.length);
+}
+/** The first rows of a list, and a button for the rest, so none is ever out of reach. */
+function firstOf(rows, limit = 8) {
+  if (rows.length <= limit + 2) return rows;
+  const more = h('button', { class: 'small', on: () => { more.after(...rows.slice(limit)); rows[limit].querySelector('button,a')?.focus(); rows[limit].focus?.(); more.remove(); } }, `Show all ${rows.length}`);
+  return [...rows.slice(0, limit), more];
+}
+function insideArea(text) {
+  const file = text.replace(/:\d+(-\d+)?$/, '');
+  return DATA.regions.find((region) => region.area && DATA.areas[region.area].paths.some((path) => file === path || file.startsWith(path.replace(/\/$/, '') + '/')));
+}
+
+/* ---------- views: each returns its title, its content, where the map looks, and what it lights ---------- */
+function homeView() {
+  const read = OWN.filter((region) => region.area).length;
+  const counts = Object.entries(UNSETTLED).map(([kind, [title]]) => [kind, title, unsettled(kind).length]).filter(([, , n]) => n);
+  const links = LINKS.map((link) => row(TO.link(link), `${REGION[link.from].name} → ${REGION[link.to].name}`, link.why || link.text, link.at + 1));
+  const progress = `${read} of ${OWN.length} areas have been read from the code`;
+  return { title: DATA.headline || progress, content: [
+    DATA.headline && h('p', {}, `${progress}.`),
+    h('div', { class: 'key' }, h('span', {}, 'Described'), DATA.regions.some((region) => region.partial) && h('span', { class: 'h' }, 'Partly'), h('span', { class: 'n' }, 'Only named')),
+    LINKS.length > 12 && h('p', { class: 'mute' }, 'Point at an area, or open it, to see its links.'),
+    section('Worth a look', DATA.findings.map((finding, n) => row(TO.finding(n), finding.text))),
+    section('Changed lately', DATA.changes.slice(0, 5).map((change, n) => row(TO.change(n), change.title || change.to, [DATA.areas[change.key].area, change.date ?? change.to, plural(change.signals.filter((signal) => signal.decide).length, 'decision')].join(' · ')))),
+    section('Not settled', [...counts.map(([kind, title, n]) => row(TO.unsettled(kind), `${title} (${n})`)), QUESTIONS.length > 0 && row(TO.unsettled('questions'), `Open questions (${QUESTIONS.length})`)].filter(Boolean)),
+    section('Areas', DATA.regions.map((region) => row(TO.region(region), region.name, [region.summary, region.trust?.line, region.age].filter(Boolean).join(' · ')))),
+    LINKS.length > 12 ? h('details', {}, h('summary', {}, `Where areas meet (${LINKS.length})`), links) : section('Where areas meet', links),
+    h('h2', {}, 'What this is true of'), h('p', { class: 'mute' }, Object.values(DATA.areas).map((area) => `${area.area}: ${area.commit}`).join(' · ') + `. ${DATA.foot ?? ''} Read from code, not run.`),
+  ] };
+}
+
+function findView(text) {
+  const results = search(text), area = insideArea(text), looksLikeFile = /[/.]/.test(text);
+  const cited = results.some(([title]) => title === 'Files');
+  return { title: `“${text}”`, query: text, content: [
+    looksLikeFile && !cited && area && h('p', {}, `No rule cites this path. It is inside the folders of ${area.name}, so it may still matter: read the area before you change it.`),
+    results.length ? results.map(([title, rows]) => [h('h2', {}, `${title} (${rows.length})`), firstOf(rows)])
+      : h('p', {}, 'Nothing here names it. The search covers files, areas, things, states, events, rules, questions, words and changes. Try a shorter word.'),
+    unreadNote(results.length ? 'Also not read, so not searched:' : 'That does not mean nothing depends on it. Not read yet:'),
+  ] };
+}
+
+function regionView(region) {
+  const area = DATA.areas[region.area], links = LINKS.filter((link) => link.from === region.id || link.to === region.id);
+  const own = area ? inArea(region.area) : [], rules = own.filter((entry) => entry.kind !== 'move');
+  const things = THINGS.filter((thing) => thing.region === region.id), words = wordsOf(region);
+  const inside = [region.name, ...things.map((thing) => thing.name), ...words.map((term) => term.n)];
+  const elsewhere = ALL.filter((entry) => entry.key !== region.area && words.some((term) => entry.kind === 'move' ? entry.item.thing === term.n : names(entry.item.text, term.n)));
+  const findings = DATA.findings.flatMap((finding, n) => finding.ids.some((ref) => ref.startsWith(`${region.area}:`)) || inside.some((name) => names(finding.text, name)) ? [row(TO.finding(n), finding.text)] : []);
+  const lead = area ? [`As of ${area.commit}`, region.age].filter(Boolean).join(', ') + `. ${plural(rules.length, 'rule')}.`
+    : region.partial ?? (region.id === 'outside' ? 'Systems you do not own. This is what reaches them.' : 'Not described yet: nobody has read its own code.') + (elsewhere.length ? ` ${plural(elsewhere.length, 'rule')} elsewhere already ${elsewhere.length === 1 ? 'mentions' : 'mention'} it.` : '');
+  return { title: region.name, look: { regions: [region] }, region: region.id, content: [
+    h('p', {}, lead),
+    section('Worth a look', findings),
+    section('Things with states', things.map((thing) => row(TO.thing(thing.name), thing.name, thing.meaning))),
+    section(area ? 'Other words' : 'Words', words.map((term) => row(TO.thing(term.n), term.n, term.d))),
+    section('Meets', links.map((link) => row(TO.link(link), `${REGION[link.from].name} → ${REGION[link.to].name}`, link.why || link.text, link.at + 1))),
+    !area && elsewhere.length > 0 && [h('h2', {}, 'What other areas say about it'), byRegion(elsewhere)],
+    area && [
+      Object.entries(UNSETTLED).map(([kind, [title]]) => section(`${title} (${unsettled(kind, own).length})`, ruleRows(unsettled(kind, own)))),
+      section('Open questions', area.questions.map((text) => h('p', {}, text))),
+      section('What happens here', EVENTS.filter((event) => event.key === region.area).map((event) => eventRow(event))),
+      section('Always true', ruleRows(own.filter((entry) => entry.kind === 'always'))),
+    ],
+  ] };
+}
+
+/** Everything the files say about one name: a described thing, one only named, an outside system or a word. */
+function nameView(name) {
+  const thing = THINGS.find((other) => other.name === name), term = WORDS.get(name), region = REGION[thing?.region ?? DATA.regionByName[name]];
+  if (!thing && !term && !region) return missingView(name);
+  const moves = movesOf(name), rules = naming(name), links = DATA.connections.filter((link) => link.from === name || link.to === name);
+  const spoken = new Set([...moves, ...rules].map(({ ref }) => ref));
+  const findings = DATA.findings.flatMap((finding, n) => names(finding.text, name) || finding.ids.some((ref) => moves.some((entry) => entry.ref === ref)) ? [row(TO.finding(n), finding.text)] : []);
+  return { title: name, look: thing ? { thing } : region && { regions: [region] }, region: region?.id, content: [
+    h('p', {}, thing?.meaning ?? term?.d), term?.q && [h('h2', {}, 'Unsettled'), h('p', {}, term.q)],
+    region && !thing && h('p', { class: 'mute' }, 'In ', h('a', { href: TO.region(region) }, region.name), isUnread(region) ? ', which has not been read yet.' : '.'),
+    section('What moves it', [...group(moves, (entry) => entry.event)].map(([event, own]) => eventRow(event, `${own.length > 8 ? plural(own.length, 'move') : own.map(({ item }) => `${label(item.from)} → ${label(item.to)}`).join(', ')}${thing && event.key !== thing.key ? ` · in ${DATA.areas[event.key].area}` : ''}`))),
+    section('What it is linked to', links.map((link) => {
+      const other = link.from === name ? link.to : link.from, place = REGION[DATA.regionByName[other]];
+      return row(TO.thing(other), link.from === name ? `→ ${other}` : `${other} →`, [link.how, place && isUnread(place) && 'not read yet, may touch this'].filter(Boolean).join(' · '));
+    })),
+    section('Worth a look', findings),
+    rules.length > 0 && [h('h2', {}, `Rules that name it (${rules.length})`), h('p', { class: 'mute' }, 'Found by name: a rule that uses another word is missed.'), byRegion(rules)],
+    section('Open questions', QUESTIONS.filter((q) => names(q.text, name)).map((q) => h('p', {}, q.text))),
+    spoken.size === 0 && h('p', {}, 'No rule names it yet.'), unreadNote(),
+  ] };
+}
+
+function stateView(name, state) {
+  const thing = THINGS.find((other) => other.name === name);
+  if (!thing) return missingView(name);
+  const moves = movesOf(name), into = moves.filter(({ item }) => item.to === state), out = moves.filter(({ item }) => item.from === state);
+  const holders = new Set(Object.keys(DATA.areas).filter((key) => DATA.areas[key].things.some((other) => other.name === name)));
+  const rules = RULES.filter((entry) => (holders.has(entry.key) || names(entry.item.text, name)) && [state, label(state)].some((word) => names(entry.item.text, word)));
+  return { title: `${name}: ${label(state)}`, look: { thing }, region: thing.region, state, thing: name, light: [...into, ...out].map(({ ref }) => ref), content: [
+    h('p', {}, h('a', { href: TO.thing(name) }, name), ` is in this state after ${plural(into.length, 'move')} and leaves it by ${out.length}.`),
+    section('How it gets here', into.map((entry) => ruleRow(entry, { lead: entry.event.when }))), section('Where it goes next', out.map((entry) => ruleRow(entry, { lead: entry.event.when }))),
+    section(`Rules that name the state (${rules.length})`, ruleRows(rules)), out.length === 0 && h('p', { class: 'mute' }, 'No move leaves it.'),
+  ] };
+}
+
+function arrowView(name, from, to) {
+  const thing = THINGS.find((other) => other.name === name), moves = movesOf(name).filter(({ item }) => item.from === from && item.to === to);
+  if (!thing || !moves.length) return missingView(`${name}: ${from} → ${to}`);
+  return { title: `${label(from)} → ${label(to)}`, look: { thing }, region: thing.region, light: moves.map(({ ref }) => ref), content: [
+    h('p', {}, h('a', { href: TO.thing(name) }, name), `. ${plural(moves.length, 'event')} can do this.`),
+    moves.map((entry) => [h('h2', {}, h('a', { href: TO.event(entry.event) }, entry.event.when)), h('p', { class: 'mute' }, `By ${entry.event.who}`), ruleRow(entry, { open: true })]),
+  ] };
+}
+
+function eventView(key, id) {
+  const event = EVENTS.find((other) => other.key === key && other.id === id);
+  if (!event) return missingView(id);
+  const own = ALL.filter((entry) => entry.event === event), files = new Set(own.flatMap(placesOf).map((place) => place.file));
+  const sharing = ALL.filter((entry) => entry.event !== event && list(entry.item.code).some((place) => files.has(place.file)));
+  const thing = THINGS.find((other) => other.name === (event.thing ?? own.find(({ kind }) => kind === 'move')?.item.thing)), acts = [event.thing, ...(event.also ?? [])].filter(Boolean);
+  const rows = (kind) => ruleRows(own.filter((entry) => entry.kind === kind));
+  return { title: event.when, look: thing ? { thing } : { regions: [regionOfArea(key)] }, region: regionOfArea(key).id, light: own.map(({ ref }) => ref), content: [
+    h('p', {}, `By ${event.who || 'nobody named'}. In `, h('a', { href: TO.region(regionOfArea(key)) }, DATA.areas[key].area), '.'),
+    section('Rules before', rows('before')), section('What follows', rows('after')), section('What it moves', rows('move')),
+    section('What it acts on', acts.map((name) => row(TO.thing(name), name, event.unchanged?.[name] ? `Left as it was: ${event.unchanged[name]}` : null))),
+    section('Its files', [...files].map((file) => row(TO.file(file), file))),
+    sharing.length > 0 && [h('h2', {}, `Also decided in those files (${sharing.length})`), byRegion(sharing)],
+  ] };
+}
+
+function groupView(key, id, name) {
+  const thing = THINGS.find((other) => other.name === name), moves = movesOf(name).filter(({ event }) => event.key === key && event.id === id);
+  if (!thing || !moves.length) return missingView(id);
+  return { title: `${name}: ${moves[0].event.verb}`, look: { thing }, region: thing.region, light: moves.map(({ ref }) => ref), content: [
+    h('p', {}, h('a', { href: TO.event(moves[0].event) }, moves[0].event.when)),
+    [...group(moves, ({ item }) => item.to)].map(([to, own]) => [h('h2', {}, `To ${label(to)}`), ruleRows(own)]),
+  ] };
+}
+
+function ruleView(ref) {
+  const entry = ENTRIES.get(ref);
+  if (!entry) return missingView(ref);
+  const thing = THINGS.find((other) => other.name === (entry.item.thing ?? entry.event?.thing)), region = regionOfArea(entry.key);
+  const named = Object.keys(DATA.regionByName).filter((name) => names(entry.kind === 'move' ? entry.item.thing : entry.item.text, name));
+  return { title: wording(entry), look: thing ? { thing } : { regions: [region] }, region: region.id, light: entry.event ? [ref, ...entry.event.moves.map((move) => `${entry.key}:${move.id}`)] : [ref], content: [
+    ruleRow(entry, { open: true }), section('It is about', named.map((name) => row(TO.thing(name), name, REGION[DATA.regionByName[name]].name))),
+    section('Worth a look', DATA.findings.flatMap((finding, n) => finding.ids.includes(ref) ? [row(TO.finding(n), finding.text)] : [])),
+  ] };
+}
+
+function fileView(file) {
+  const places = FILES.get(file);
+  if (!places) return missingView(file);
+  const entries = [...new Set([...places].sort((a, b) => parseInt(a.lines ?? 0) - parseInt(b.lines ?? 0)).map((place) => place.entry))];
+  const touched = [...new Set(entries.flatMap((entry) => entry.kind === 'move' ? [entry.item.thing] : Object.keys(DATA.regionByName).filter((name) => names(entry.item.text, name))))];
+  const linesOf = (entry) => { const lines = places.filter((place) => place.entry === entry && place.lines).map((place) => place.lines); return lines.length ? `Lines ${lines.join(', ')}` : null; };
+  return { title: file, look: { regions: regionsOf(entries) }, light: entries.map(({ ref }) => ref), content: [
+    h('p', {}, `${plural(entries.length, 'rule or move', 'rules and moves')} ${entries.length === 1 ? 'was' : 'were'} read here. Change it and these may stop being true.`), copyButton(() => file, 'Copy path'),
+    [...group(entries, (entry) => entry.key)].map(([key, own]) => section(DATA.areas[key].area, own.map((entry) => ruleRow(entry, { lead: linesOf(entry) })))),
+    section('Things it touches', touched.map((name) => row(TO.thing(name), name, REGION[DATA.regionByName[name]]?.name))),
+    h('p', { class: 'mute' }, 'Only the lines a rule cites are listed, not everything the file does.'),
+  ] };
+}
+
+function linkView(from, to) {
+  const link = LINKS.find((other) => other.from === from && other.to === to);
+  if (!link) return missingView(`${from} → ${to}`);
+  return { title: `${REGION[from].name} → ${REGION[to].name}`, look: { regions: [REGION[from], REGION[to]] }, link, light: link.refs, content: [
+    h('p', {}, link.why || link.text), section(`Rules that cross here (${link.refs.length})`, ruleRows(link.refs.map((ref) => ENTRIES.get(ref)))),
+    section('Areas', [from, to].map((id) => row(TO.region(REGION[id]), REGION[id].name, REGION[id].summary))),
+  ] };
+}
+
+function findingView(n) {
+  const finding = DATA.findings[n];
+  if (!finding) return missingView('finding');
+  const entries = finding.ids.map((ref) => ENTRIES.get(ref));
+  return { title: finding.text, look: { regions: regionsOf(entries) }, light: finding.ids, content: [
+    h('p', {}, finding.why), finding.code && h('p', { class: 'ev' }, 'Read in ', h('a', { href: TO.file(finding.code.replace(/:.*/, '')) }, h('code', {}, finding.code))), section('The rules involved', ruleRows(entries)),
+  ] };
+}
+
+function changeView(n) {
+  const change = DATA.changes[n];
+  if (!change) return missingView('change');
+  return { title: change.title || change.to, look: { regions: [regionOfArea(change.key)] }, region: regionOfArea(change.key).id, light: change.signals.flatMap((signal) => signal.ids.map((id) => `${change.key}:${id}`)), content: [
+    h('p', { class: 'mute' }, [DATA.areas[change.key].area, `${change.from ? `${change.from} → ` : ''}${change.to}`, change.date].filter(Boolean).join(' · ')),
+    change.page && h('p', {}, h('a', { href: change.page }, 'Open the page for this change')), change.signals.map((signal) => signalRow(change, signal)),
+  ] };
+}
+
+function unsettledView(kind) {
+  if (kind === 'questions') return { title: 'Open questions', content: [...group(QUESTIONS, (q) => q.key)].map(([key, own]) => section(DATA.areas[key].area, own.map((q) => h('p', {}, q.text)))) };
+  if (!UNSETTLED[kind]) return missingView(kind);
+  const entries = unsettled(kind);
+  return { title: `${UNSETTLED[kind][0]} (${entries.length})`, light: entries.map(({ ref }) => ref), content: byRegion(entries, 20) };
+}
+
+const missingView = (name) => ({ title: 'Not on this map', content: [h('p', {}, `Nothing here is called “${name}”. The link may be from before a later description.`), h('p', {}, h('a', { href: TO.find(name) }, 'Search for it'))] });
+
+const VIEWS = { region: (id) => REGION[id] ? regionView(REGION[id]) : missingView(id), name: nameView, state: stateView, move: arrowView, event: eventView, jumps: groupView, rule: ruleView, file: fileView, link: linkView, finding: findingView, change: changeView, unsettled: unsettledView, find: findView };
+
+/* ---------- showing a view: the address decides both the panel and the map ---------- */
+function viewAt(hash) {
+  let parts;
+  try { parts = hash.replace(/^#/, '').split('/').map(decodeURIComponent); } catch { return missingView(hash); }
+  const [kind, ...rest] = parts;
+  if (!kind) return homeView();
+  return Object.hasOwn(VIEWS, kind) && rest.length ? VIEWS[kind](...rest) : missingView(parts.join(' '));
+}
+function light(shown) {
+  const refs = new Set(shown.light ?? []);
+  for (const arrow of ARROWS) for (const node of [arrow.line, arrow.pill]) node.classList.toggle('lit', arrow.refs.some((ref) => refs.has(ref)));
+  for (const { node, thing, state } of STATES) node.classList.toggle('lit', thing === shown.thing && state === shown.state);
+  const lit = regionsOf([...refs].map((ref) => ENTRIES.get(ref)).filter(Boolean));
+  for (const region of DATA.regions) region.el.classList.toggle('lit', !shown.region && !shown.link && lit.includes(region));
+  openRegion = shown.region ?? null; openLink = shown.link ?? null;
+  showLinks(null);
+}
+function render({ typing = false, first = false } = {}) {
+  const shown = viewAt(location.hash), isHome = location.hash.length < 2, title = h('h1', { tabindex: -1 }, shown.title);
+  if (!typing) query.value = shown.query ?? '';
+  side.replaceChildren(...[!isHome && !typing && h('button', { class: 'back', on: back }, '← Back'), title, shown.content].flat(9).filter(Boolean));
+  document.title = isHome ? 'Domain map' : `${shown.title} · Domain map`;
+  side.scrollTop = typing ? 0 : history.state?.top ?? 0;
+  light(shown);
+  if (first || !sameTarget(target, shown.look ?? null)) look(shown.look ?? null, first);
+  if (!typing && !first) title.focus({ preventScroll: true }); // So a screen reader says where the link led.
+}
+
+addEventListener('hashchange', () => {
+  depth = history.state?.depth ?? depth + 1;
+  if (!history.state) history.replaceState({ depth, top: 0 }, '');
+  render();
+});
+side.addEventListener('click', (e) => { if (e.target.closest('a[href^="#"]')) keepPlace(); }, true);
+$('find').addEventListener('submit', (e) => { e.preventDefault(); side.querySelector('.row')?.focus(); });
+// A search is one step back however long it takes to type.
+query.addEventListener('input', () => {
+  const text = query.value.trim(), wasSearch = location.hash.startsWith('#find/'), address = text.length > 1 ? TO.find(text) : '#';
+  if (wasSearch || address === '#') { if (wasSearch) history.replaceState({ depth, top: 0 }, '', address); else return; }
+  else { keepPlace(); depth += 1; history.pushState({ depth, top: 0 }, '', address); }
+  render({ typing: true });
+});
+
+/* ---------- keyboard ---------- */
+const KEYS = { ArrowLeft: () => pan(90, 0), ArrowRight: () => pan(-90, 0), ArrowUp: () => pan(0, 90), ArrowDown: () => pan(0, -90), '+': () => zoom(1.4), '=': () => zoom(1.4), '-': () => zoom(1 / 1.4), 0: () => look(null) };
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const pressed = e.target.closest?.('.arr,.st');
+  if (pressed && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pressed.dispatchEvent(new MouseEvent('click', { bubbles: true })); return; }
+  if (e.key === 'Escape' && location.hash.length > 1) { e.preventDefault(); back(); return; }
+  if (e.target === query) return;
+  if (e.key === '/') { e.preventDefault(); query.focus(); query.select(); return; }
+  if (map.contains(e.target) && KEYS[e.key]) { e.preventDefault(); KEYS[e.key](); }
+});
+
+depth = history.state?.depth ?? 0;
+drawLinks();
+render({ first: true });
+new ResizeObserver(() => { drawLinks(); look(target, true); }).observe(map);
+document.fonts?.ready.then(() => { drawLinks(); fitNames(); });
+self.__map = { files: [...FILES.keys()], refs: [...ENTRIES.keys()] };
 }
 </script>
 </body>
