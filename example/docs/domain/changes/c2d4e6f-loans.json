@@ -5,24 +5,24 @@
   "title": "Lost copies can be found; no renewing while someone waits",
   "decide": [
     {
-      "text": "A found Copy now makes a Hold ready, which the Holds description says only a return does: should Holds be updated, or is this unintended?",
+      "text": "Should finding a lost Copy make a Hold ready?",
       "ids": [
         "S14",
         "M10"
       ],
-      "why": "The seven days for collecting start from a return in the Holds area."
+      "why": "Loans now does this. The Holds description says only a return does."
     }
   ],
   "changed": [
     {
-      "text": "A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price.",
+      "text": "A Member stops owing the price of a lost Copy once it turns up.",
       "ids": [
         "S13",
         "M9"
       ]
     },
     {
-      "text": "A Loan can no longer be renewed while another Member waits for that Title.",
+      "text": "A Loan cannot be renewed while another Member has a Hold waiting for that Title.",
       "ids": [
         "S12"
       ]

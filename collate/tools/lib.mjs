@@ -25,6 +25,14 @@ export function flatten(area) {
 
 export const wording = ({ item, kind }) => (kind === "move" ? `${item.thing}: ${item.from} → ${item.to}` : item.text);
 
+/** A signal with its text: its own, or the wording of the one statement behind it. Null where neither gives one. */
+export function withText(signal, before, after) {
+  if (signal.text) return signal;
+  const [id, ...others] = signal.ids ?? [];
+  const entry = after.get(id) ?? before.get(id);
+  return entry && others.length === 0 ? { text: wording(entry), ...signal } : null;
+}
+
 /** added, reworded, removed, or null. Reworded is a change of text or status; a note or a citation alone is not. */
 export function difference(before, after, id) {
   const was = before.get(id), now = after.get(id);

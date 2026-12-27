@@ -137,6 +137,7 @@ async function checkAt(name, viewport) {
     await signal.click();
     const rows = await signal.evaluate((head) => head.nextElementSibling?.querySelectorAll(".st").length ?? 0);
     if (expects > 0 && rows === 0) problems.push(`${name}: signal ${i + 1} opens to nothing`);
+    if (!(await signal.evaluate((head) => [head, head.nextElementSibling].some((part) => part?.matches(".open, .st") && part.getClientRects().length > 0 && (!part.matches(".st") || part.querySelector(".ev")?.getClientRects().length > 0))))) problems.push(`${name}: a tap on signal ${i + 1} shows nothing more`);
   }
   const groups = await page.$$(".more button");
   for (const [i, group] of groups.entries()) {

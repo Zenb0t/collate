@@ -1,11 +1,11 @@
 # Loans: Lost copies can be found; no renewing while someone waits
 
 **Needs a decision (1)**
-- A found Copy now makes a Hold ready, which the Holds description says only a return does: should Holds be updated, or is this unintended?
+- Should finding a lost Copy make a Hold ready? Loans now does this. The Holds description says only a return does.
 
 **What changed (2)**
-- A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price.
-- A Loan can no longer be renewed while another Member waits for that Title.
+- A Member stops owing the price of a lost Copy once it turns up.
+- A Loan cannot be renewed while another Member has a Hold waiting for that Title.
 
 Documents and code: 0 now agree · 1 still disagree · 1 look unintended. Second reader found 1 change the update had missed or half-stated, written since; 2 fixed after the check, re-read: 0 narrowed again. Read from code, not run.
 
@@ -31,7 +31,7 @@ stateDiagram-v2
     lost --> returned: found (added)
 ```
 
-<details><summary>A found Copy now makes a Hold ready, which the Holds description says only a return does: should Holds be updated, or is this unintended? (2)</summary>
+<details><summary>Should finding a lost Copy make a Hold ready? (2)</summary>
 
 - **New** S14 · code only: A found Copy is set aside for the oldest waiting Hold, as a returned one is.
   <details><summary>evidence</summary>`src/loans/found.ts:7-29`</details>
@@ -40,7 +40,7 @@ stateDiagram-v2
 
 </details>
 
-<details><summary>A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price. (2)</summary>
+<details><summary>A Member stops owing the price of a lost Copy once it turns up. (2)</summary>
 
 - **New** S13 · code only: A found Copy closes its Loan as returned and takes back the Fine for its price, not the daily Fines.
   <details><summary>evidence</summary>`src/loans/found.ts:7-29`</details>
@@ -49,9 +49,9 @@ stateDiagram-v2
 
 </details>
 
-<details><summary>A Loan can no longer be renewed while another Member waits for that Title. (1)</summary>
+<details><summary>A Loan cannot be renewed while another Member has a Hold waiting for that Title. (1)</summary>
 
-- **New** S12 · code only: A Loan cannot be renewed while another Member has a Hold waiting for that Title.
+- **New** S12 · code only
   <details><summary>evidence</summary>`src/loans/renew.ts:18-27`</details>
 
 </details>

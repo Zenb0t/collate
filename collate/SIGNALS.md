@@ -10,7 +10,7 @@ owner can agree or disagree with, and it points at the statements behind it.
 ```json
 {
   "area": "Invoices and commission", "from": "a1b2c3d", "to": "e4f5a6b", "title": "#412 correct invoices, payments and commission",
-  "decide":  [ { "text": "<a decision only the person can make>", "ids": ["S111"], "see": [], "why": "<one line>", "link": "<issue, if opened>" } ],
+  "decide":  [ { "text": "<the question only the person can answer>", "ids": ["S111"], "see": [], "why": "<one line>", "link": "<issue, if opened>" } ],
   "changed": [ { "text": "<what is different in the domain now>", "ids": ["S95", "M17", "M18"] } ],
   "corrections": ["S30"],
   "notRead": "<what the update did not open>",
@@ -39,6 +39,14 @@ away, `nowDocumented` those that were code only and that a document now states. 
   split keeps to seven by grouping more widely, and its closing line says it is a range.
 - **Lead with consequence.** "An overpayment no longer earns commission", not "the Paid basis now uses
   the running total".
+- **Never say it twice.** Opening a signal must tell the person something its text did not. The signal says
+  what changed for someone; the statements give the exact rule, its limits and its exceptions: "A Member
+  stops owing the price of a lost Copy once it turns up" opens to "A found Copy closes its Loan as returned
+  and takes back the Fine for its price, not the daily Fines". Where one statement is all there is and it
+  already says what matters, leave `text` out of the `changed` signal: `{ "ids": ["S12"] }`. `build.mjs`
+  fills in the statement's wording and the page shows it once, with its source.
+- **A decision asks; `why` says what is at stake.** "Should finding a lost Copy make a Hold ready?", with
+  the two sides that disagree in `why`. Do not put the answer's evidence in the question.
 - **`decide` is for the person only**: a document and the code disagree and someone must say which is
   right; a behaviour looks unintended; a term is unsettled. A thing you can settle by reading goes in
   `changed`.
