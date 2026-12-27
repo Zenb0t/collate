@@ -19,7 +19,7 @@ You are given an area and the commit to describe. You write `docs/domain/<area>.
 Done when every event in the area has its requirements, outcomes and moves, every state in the code is
 in `states`, and every quotation and line range has been checked against its file (a short script that
 looks each one up is the quick way; read at least the first and last line of each range). Prefer fifty sound
-statements to a hundred thin ones. Run `tools/lint.mjs` on the file before handing it over.
+statements to a hundred thin ones. Run `node <collate>/tools/lint.mjs` on the file before handing it over.
 
 Then the **Second reader** checks it ([CHECK.md](CHECK.md), "Checking a first description"), you fix
 what it found, and the fixes are re-read once ("After a check"). Expect this to find a good deal. Only then give the person the signals for a

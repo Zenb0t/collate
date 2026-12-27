@@ -64,12 +64,12 @@ written down?" Go through the changed files again one by one and name, for each,
 covers it or the reason it needs none. Large changes lose their small unrelated parts on the first pass.
 
 Done when every changed file under steps 1 and 2, and every one found under step 3, is accounted for;
-what you did not open goes in the change file as `notRead`, one line. Run `tools/lint.mjs` on the file
-and `tools/diff.mjs` on the two files to see what you changed. Then: [CHECK.md](CHECK.md).
+what you did not open goes in the change file as `notRead`, one line. Run `node <collate>/tools/lint.mjs` on the file
+and `node <collate>/tools/diff.mjs` on the two files to see what you changed. Then: [CHECK.md](CHECK.md).
 
 ## What the change touched outside the area
 
-Before you finish, run `node .claude/skills/collate/tools/chain.mjs --from <from> --to <to>`. It lists
+Before you finish, run `node <collate>/tools/chain.mjs --from <from> --to <to>`. It lists
 the changed files that no described area's `paths` cover, and the things in the index that no area
 describes. Read the list: a file there that changes what a person could notice is a signal ("this
 change also touched <thing>, which is not described"), and one that bears on this area's things, or on

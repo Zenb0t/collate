@@ -21,8 +21,8 @@ With more than twelve links, the map draws only those of the region pointed at o
 Build it from the repository's root, and rebuild it whenever an area is described or updated:
 
 ```
-node .claude/skills/collate/tools/map.mjs
-node .claude/skills/collate/tools/page-check.mjs docs/domain/map.html
+node <collate>/tools/map.mjs
+node <collate>/tools/page-check.mjs docs/domain/map.html
 ```
 
 `map.mjs` reads `docs/domain/index.json`, every area file and `GLOSSARY.md`, and works out everything
@@ -74,7 +74,7 @@ A finding across areas is something no single area's file shows: two areas that 
 outcomes for one event, one area relying on what another can undo, a thing several areas meet at that
 none describes. Whenever two or more areas are described, and again after any of them is updated:
 
-1. Run `node .claude/skills/collate/tools/cross.mjs`. It lists every place to read side by side, with a
+1. Run `node <collate>/tools/cross.mjs`. It lists every place to read side by side, with a
    question and the statements from each side: a thing two areas describe, a link the index says crosses
    between areas, an outside system two areas reach, an undescribed thing that areas meet at. It decides
    nothing. A problem it reports (two areas both owning a thing fully) is fixed in the area files first.
