@@ -523,8 +523,12 @@ const byRegion = (entries, open = 8) => [...group(entries, (entry) => entry.key)
   h('details', { open: own.length <= open ? '' : null }, h('summary', {}, `${regionOfArea(key).name}: ${own.length}`), ruleRows(own)));
 /** The reminder that silence is not safety. */
 const unreadNote = (lead = 'Not read yet, so this says nothing about') => UNREAD.length > 0 && h('p', { class: 'unread' }, `${lead} ${UNREAD.map((region) => region.name).join(', ')}.`);
-const signalRow = (change, signal) => h('div', signal.decide ? { class: 'decide' } : {}, h('p', {}, signal.decide && h('b', {}, 'Needs a decision. '), signal.text),
-  ruleRows(signal.ids.map((id) => ENTRIES.get(`${change.key}:${id}`)).filter(Boolean)));
+/** A signal and the rules behind it. One whose text is a rule's own wording is shown as that rule alone. */
+function signalRow(change, signal) {
+  const rules = signal.ids.map((id) => ENTRIES.get(`${change.key}:${id}`)).filter(Boolean);
+  const said = !signal.decide && rules.some((rule) => wording(rule) === signal.text);
+  return h('div', signal.decide ? { class: 'decide' } : {}, !said && h('p', {}, signal.decide && h('b', {}, 'Needs a decision. '), signal.text), signal.why && h('p', { class: 'mute' }, signal.why), ruleRows(rules));
+}
 
 /* ---------- search ---------- */
 /** A word without its ending, so "renewal" finds "renewed" and "renew". Paths and short words stay whole. */

@@ -83,7 +83,8 @@
 
   .change { display: grid; gap: 2rem 3rem; margin: 1.8rem 0 2rem; }
   .change h3:not(:first-child) { margin-top: 1.6rem; }
-  details { border: 1px solid var(--line); margin-bottom: .6rem; }
+  details, .rule { border: 1px solid var(--line); margin-bottom: .6rem; }
+  .rule { padding: .85rem 1rem; }
   details.decide { border: 2px solid var(--green); background: var(--tint); }
   summary { display: flex; gap: 1rem; justify-content: space-between; padding: .85rem 1rem; cursor: pointer; list-style: none; }
   summary::-webkit-details-marker { display: none; }
@@ -93,7 +94,7 @@
   details ul { list-style: none; margin: 0 1rem; padding: 0; }
   details li { padding: .75rem 0; border-top: 1px solid var(--line); font-size: 1rem; }
   details.decide li { border-color: var(--green); }
-  details small { display: block; margin-top: .15rem; }
+  details small, .rule small { display: block; margin-top: .15rem; }
 
   figure { margin: 0; }
   figcaption { color: var(--soft); font-size: .95rem; line-height: 1.5; }
@@ -196,7 +197,7 @@
     <div>
       <h3>Needs a decision</h3>
       <details class="decide" open>
-        <summary>A found Copy now makes a Hold ready. The Holds description says only a return does. Update Holds, or is this unintended?<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <summary>Should finding a lost Copy make a Hold ready?<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
         <ul>
           <li>Loans: a found Copy is set aside for the oldest waiting Hold, as a returned one is.<small><code>src/loans/found.ts:7-29</code></small></li>
           <li>Holds: only a returned Copy makes a Hold ready.<small><code>src/holds/ready.ts:6-28</code></small></li>
@@ -204,18 +205,13 @@
       </details>
       <h3>What changed</h3>
       <details>
-        <summary>A lost Copy that turns up closes its Loan as returned and takes back the Fine for its price.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
+        <summary>A Member stops owing the price of a lost Copy once it turns up.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
         <ul>
           <li>A found Copy closes its Loan as returned and takes back the Fine for its price, not the daily Fines.<small><code>src/loans/found.ts:7-29</code></small></li>
           <li>Loan: lost → returned</li>
         </ul>
       </details>
-      <details>
-        <summary>A Loan can no longer be renewed while another Member waits for that Title.<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg></summary>
-        <ul>
-          <li>A Loan cannot be renewed while another Member has a Hold waiting for that Title.<small><code>src/loans/renew.ts:18-27</code></small></li>
-        </ul>
-      </details>
+      <p class="rule">A Loan cannot be renewed while another Member has a Hold waiting for that Title.<small><code>src/loans/renew.ts:18-27</code></small></p>
     </div>
 
     <figure class="states">

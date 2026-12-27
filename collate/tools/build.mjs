@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Completes a change file and writes its two pages. It fails unless every changed id is in exactly one signal.
+// A `changed` signal left without a text gets the wording of the one statement behind it, and the pages say it once.
 // Usage: node build.mjs docs/domain/changes/<to>-<area>.json --after <area.json> [--before <area.json at FROM>]
 // Leave --before out for a first description. Writes `counts` into the change file, and <name>.md and <name>.html beside it.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LABELS, args, compare, countsOf, flatten, readJson, wording } from "./lib.mjs";
+import { LABELS, args, compare, countsOf, flatten, readJson, withText, wording } from "./lib.mjs";
 
 const { positional, named } = args(process.argv.slice(2));
 if (positional.length !== 1 || typeof named.after !== "string") {
@@ -19,10 +20,16 @@ const beforeArea = typeof named.before === "string" ? readJson(named.before) : n
 const before = flatten(beforeArea), after = flatten(afterArea);
 const corrections = change.corrections ?? [];
 const check = change.check ?? {};
-const signals = [...(change.decide ?? []), ...(change.changed ?? [])];
+const problems = [];
+const known = (id) => after.get(id) ?? before.get(id);
+change.changed = (change.changed ?? []).map((signal) => {
+  const complete = withText(signal, before, after);
+  if (!complete) problems.push(`a changed signal has no text, which only one with a single known statement can do: ${(signal.ids ?? []).join(", ") || "no ids"}`);
+  return complete ?? signal;
+});
+const signals = [...(change.decide ?? []), ...change.changed];
 
 // Every id the change added, reworded or removed sits in exactly one signal; corrections sit in none.
-const problems = [];
 const diff = compare(beforeArea, afterArea, corrections);
 const changedIds = beforeArea ? [...diff.added, ...diff.reworded, ...diff.removed] : [];
 const uses = new Map();
@@ -30,6 +37,10 @@ for (const signal of signals) for (const id of signal.ids ?? []) uses.set(id, (u
 for (const id of changedIds) {
   if (!uses.has(id)) problems.push(`${id} changed and is in no signal`);
   else if (uses.get(id) > 1) problems.push(`${id} is in ${uses.get(id)} signals`);
+}
+for (const signal of signals) {
+  const ids = signal.ids ?? [], repeated = ids.length > 1 && ids.find((id) => known(id) && wording(known(id)) === signal.text);
+  if (repeated) problems.push(`a signal repeats ${repeated} word for word: say what its statements mean together`);
 }
 for (const id of uses.keys()) {
   if (corrections.includes(id)) problems.push(`${id} is a correction and is in a signal's ids: name it in "see"`);
@@ -71,13 +82,14 @@ function diffKind(id) {
 const TAGS = { added: "New", reworded: "Changed", removed: "Removed" };
 const tagOf = (id) => (corrections.includes(id) ? "Correction" : beforeArea ? TAGS[diffKind(id)] ?? "Unchanged" : "Described");
 const placeOf = (place) => (place.looked ? `looked in ${place.looked.join(", ")}` : `\`${place.file}:${place.lines ?? ""}\``);
-function line(id) {
-  const entry = after.get(id) ?? before.get(id);
+/** One statement with how it is known. `said` leaves out its wording, for a signal whose text is that wording. */
+function line(id, said = false) {
+  const entry = known(id);
   if (!entry) return `- ${id}: not in either file`;
   const { item } = entry;
   const evidence = [...[item.code ?? []].flat().map(placeOf), ...[item.document ?? []].flat().map((d) => `${d.file}${d.where ? `, "${d.where}"` : ""}`)].join(" · ");
   const flags = [LABELS[item.status] ?? item.status, item.suspect ? "looks unintended" : null].filter(Boolean).join(", ");
-  return `- **${tagOf(id)}** ${id} · ${flags}: ${wording(entry)}${evidence ? `\n  <details><summary>evidence</summary>${evidence}${item.note ? ` · ${item.note}` : ""}</details>` : ""}`;
+  return `- **${tagOf(id)}** ${id} · ${flags}${said ? "" : `: ${wording(entry)}`}${evidence ? `\n  <details><summary>evidence</summary>${evidence}${item.note ? ` · ${item.note}` : ""}</details>` : ""}`;
 }
 const safe = (state) => state.replace(/[^A-Za-z0-9_]/g, "_");
 function diagrams() {
@@ -95,8 +107,12 @@ function diagrams() {
   }
   return out;
 }
-const fold = (signal) => `<details><summary>${signal.text} (${[...(signal.ids ?? []), ...(signal.see ?? [])].length})</summary>\n\n${[...(signal.ids ?? []), ...(signal.see ?? [])].map(line).join("\n")}\n\n</details>`;
-const list = (title, items) => (items.length === 0 ? [] : [`**${title} (${items.length})**`, ...items.map((s) => `- ${s.text}${s.link ? ` → ${s.link}` : ""}`), ""]);
+function fold(signal) {
+  const ids = [...(signal.ids ?? []), ...(signal.see ?? [])];
+  const lines = ids.map((id) => line(id, known(id) !== undefined && wording(known(id)) === signal.text));
+  return `<details><summary>${signal.text} (${ids.length})</summary>\n\n${lines.join("\n")}\n\n</details>`;
+}
+const list = (title, items) => (items.length === 0 ? [] : [`**${title} (${items.length})**`, ...items.map((s) => `- ${s.text}${s.why ? ` ${s.why}` : ""}${s.link ? ` → ${s.link}` : ""}`), ""]);
 const empty = beforeArea && changedIds.length === 0 && corrections.length === 0;
 const md = [
   `# ${change.area}: ${change.title ?? change.to}`, "",

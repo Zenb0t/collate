@@ -54,6 +54,8 @@
   .ev { font-size: .88rem; color: var(--muted); margin: .4rem 0 0; overflow-wrap: anywhere; }
   .ev code { font: .82rem ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); }
   .ev q { color: var(--ink); }
+  .signal.st { padding: .7rem .85rem; border-bottom: 1px solid var(--line); }
+  .signal.st > .n { float: right; margin-left: .75rem; }
   .foot { color: var(--muted); font-size: .9rem; margin-top: 1rem; }
   figure { margin: 0 0 1rem; background: var(--panel); border: 1px solid var(--line); border-radius: .6rem; padding: .5rem; }
   figcaption { font-weight: 600; padding: .25rem .35rem; }
@@ -208,6 +210,14 @@ function signalBlock(signal, isDecision, before, after, check, corrections) {
   if (ids.length === 0) {
     return [el("div", { class: `signal ${isDecision ? "decide" : ""}` }, el("div", {}, signal.text),
       signal.why ? el("div", { class: "why" }, signal.why) : null)];
+  }
+  // A signal that is its one statement is shown once: a tap goes straight to the evidence.
+  const only = ids.length === 1 && !isDecision ? after.get(ids[0]) ?? before.get(ids[0]) : null;
+  if (only && wording(only) === signal.text) {
+    const row = statementRow(ids[0], before, after, check, corrections);
+    row.classList.add("signal");
+    row.prepend(el("span", { class: "n" }, "source ›"));
+    return [row];
   }
   const body = el("div", { class: "open" }, ids.map((id) => statementRow(id, before, after, check, corrections)));
   body.hidden = true;
