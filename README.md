@@ -22,8 +22,9 @@ It asks which assistant to install for. Add `-g` to have collate in every projec
 [`skills`](https://github.com/vercel-labs/skills) installer needs Node 22.20 or later and is a separate
 tool that sends anonymous usage data; set `DISABLE_TELEMETRY=1` to turn that off.
 
-To install by hand instead, copy the `collate` folder into your project's `.claude/skills/`, or into
-`~/.claude/skills/`:
+To install by hand instead, copy the `collate` folder to where your assistant looks for skills. For Claude
+Code that is `.claude/skills/` in your project, or `~/.claude/skills/` for every project; for Codex and
+Cursor it is `.agents/skills/` in your project:
 
 ```sh
 git clone https://github.com/Zenb0t/collate

@@ -7,8 +7,8 @@ a diagram of each thing's states where a tap on an arrow opens that move.
 To make one, from the repository's root:
 
 ```
-node .claude/skills/collate/tools/build.mjs docs/domain/changes/<to>-<area>.json --before <the area's file at FROM> --after docs/domain/<area>.json
-node .claude/skills/collate/tools/page-check.mjs docs/domain/changes/<to>-<area>.html
+node <collate>/tools/build.mjs docs/domain/changes/<to>-<area>.json --before <the area's file at FROM> --after docs/domain/<area>.json
+node <collate>/tools/page-check.mjs docs/domain/changes/<to>-<area>.html
 ```
 
 `build.mjs` writes `counts` into the change file and the `.md` and `.html` beside it, and stops if a

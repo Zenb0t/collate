@@ -9,9 +9,17 @@ import { pathToFileURL } from "node:url";
 
 const target = process.argv[2];
 if (!target) { console.error("usage: node page-check.mjs <page.html>"); process.exit(2); }
-let chromium;
-// `require` finds a globally installed Playwright (NODE_PATH); `import` alone does not.
-try { ({ chromium } = createRequire(import.meta.url)("playwright")); } catch { console.error("Playwright is not installed: the page was not seen."); process.exit(3); }
+
+/** Playwright from beside this file, from the repository the command runs in, or installed globally; null without it. */
+function findChromium() {
+  // `require` finds a globally installed Playwright (NODE_PATH); `import` alone does not.
+  for (const from of [import.meta.url, resolve("package.json")]) {
+    try { return createRequire(from)("playwright").chromium; } catch { /* look in the next place */ }
+  }
+  return null;
+}
+const chromium = findChromium();
+if (!chromium) { console.error("Playwright is not installed: the page was not seen."); process.exit(3); }
 
 /** Runs in the page: opens every address the panel links to, and reports what is wrong with any of them. */
 async function visitAll() {

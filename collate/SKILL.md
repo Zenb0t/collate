@@ -57,6 +57,11 @@ build the change file's counts and pages; check that the files connect and what 
 outside every area; draw the map of the whole domain; list where two areas must be read side by side; and tap through a
 page or the map. Use them; do not compute by hand what they compute.
 
+In every command, `<collate>` stands for the folder this file is in. Where that is depends on the
+assistant and on how the skill was installed: `.claude/skills/collate`, `.agents/skills/collate` or a
+folder under the home directory. Put the real path in its place, quoted if it has a space, and run the
+command from the root of the repository being described. When you brief a subagent, give it that path.
+
 ## Rules that hold on every branch
 
 - **Glossary words, exactly.** Every statement and signal uses `GLOSSARY.md`'s terms. A thing the
