@@ -31,6 +31,7 @@
   h2 { font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted);
        margin: 1.75rem 0 .5rem; font-weight: 600; }
   .sub { color: var(--muted); font-size: .9rem; margin: 0; }
+  .sub a { color: inherit; }
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--changed); outline-offset: 2px; }
   .signal { display: block; width: 100%; background: var(--panel); border: 1px solid var(--line);
@@ -411,6 +412,7 @@ function render(data) {
   document.title = `${change.area}: ${change.title ?? change.to}`;
   app.append(el("h1", {}, `${change.area}: ${change.title ?? change.to}`));
   app.append(el("p", { class: "sub" }, beforeFile ? `${change.from} → ${change.to}` : `as of ${change.to}`));
+  if (data.map) app.append(el("p", { class: "sub" }, el("a", { href: data.map }, `${change.area} on the map`)));
 
   const decide = change.decide ?? [], changed = change.changed ?? [];
   if (decide.length > 0) {

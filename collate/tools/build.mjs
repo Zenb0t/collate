@@ -2,8 +2,8 @@
 // Completes a change file and writes its two pages. It fails unless every changed id is in exactly one signal.
 // Usage: node build.mjs docs/domain/changes/<to>-<area>.json --after <area.json> [--before <area.json at FROM>]
 // Leave --before out for a first description. Writes `counts` into the change file, and <name>.md and <name>.html beside it.
-import { readFileSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LABELS, args, compare, countsOf, flatten, readJson, wording } from "./lib.mjs";
 
@@ -112,7 +112,9 @@ writeFileSync(`${base}.md`, md);
 const template = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "page-template.html"), "utf8");
 const marker = "const DATA = null;";
 if (template.split(marker).length !== 2) { console.error("problem: the template's data marker is missing or repeated"); process.exit(1); }
-const data = JSON.stringify({ change, before: beforeArea, after: afterArea }).replace(/<\//g, "<\\/");
+const hasMap = existsSync(join(dirname(changePath), "..", "map.html"));
+const map = hasMap ? `../map.html#region/${basename(named.after, ".json").toLowerCase().replace(/[^a-z0-9]+/g, "").replace(/^(\d)/, "r$1")}` : null;
+const data = JSON.stringify({ change, before: beforeArea, after: afterArea, map }).replace(/<\//g, "<\\/");
 writeFileSync(`${base}.html`, template.replace(marker, () => `const DATA = ${data};`));
 console.log(`${base}.json counts written · ${base}.md · ${base}.html`);
 console.log(`${c.added} added, ${c.reworded} reworded, ${c.removed} removed, ${corrections.length} corrections`);
