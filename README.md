@@ -8,12 +8,22 @@ do what. Git shows the code difference; this shows what the code difference mean
 You read one screen of signals: what changed, and what needs your decision. Each signal opens to the
 statements behind it, and each statement to its evidence in the code and the documents.
 
-It is a set of instructions and one HTML template. There is nothing to install and nothing to run.
+It is a set of instructions, two HTML templates and a few plain Node scripts with no dependencies.
 
 ## Install
 
-Copy the `collate` folder into your project's `.claude/skills/`, or into `~/.claude/skills/` to have
-it everywhere:
+In the repository you want described:
+
+```sh
+npx skills add Zenb0t/collate
+```
+
+It asks which assistant to install for. Add `-g` to have collate in every project. The
+[`skills`](https://github.com/vercel-labs/skills) installer needs Node 22.20 or later and is a separate
+tool that sends anonymous usage data; set `DISABLE_TELEMETRY=1` to turn that off.
+
+To install by hand instead, copy the `collate` folder into your project's `.claude/skills/`, or into
+`~/.claude/skills/`:
 
 ```sh
 git clone https://github.com/Zenb0t/collate
@@ -119,7 +129,7 @@ changed.
 
 ## Privacy
 
-The skill sends nothing anywhere by itself. Your code and documents are read by whichever assistant you
+collate collects no telemetry and sends nothing anywhere by itself. Your code and documents are read by whichever assistant you
 run it with, under that assistant's terms. The HTML page is one file with no network access; it contains
 your statements and file paths, so treat it as you treat the code.
 
