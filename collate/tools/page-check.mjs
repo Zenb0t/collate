@@ -167,6 +167,119 @@ async function pinch(page, from, to) {
   await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
 }
 
+/**
+ * Arranging a graph and its cards: a card collapses to its head, a state is dragged or moved by the arrow keys with its
+ * arrows after it, cards change places, and each of these is undone, put back by Escape and kept over a reload.
+ */
+async function checkArranging(page, { problem, settle }) {
+  const open = async (address) => { await page.evaluate((to) => { location.hash = to; }, address); await settle(); };
+  const graph = page.locator("#map .card svg.graph").first(), hash = () => page.evaluate(() => location.hash);
+  if ((await graph.count()) === 0) return;
+  const cardOf = (at) => page.locator(".cards > .card").nth(at), thing = await cardOf(0).locator("h3").textContent();
+  const whereabouts = () => graph.evaluate((svg) => JSON.stringify([...svg.querySelectorAll(".st,.end")].map((node) => node.getAttribute("transform"))));
+  const arrows = () => graph.evaluate((svg) => JSON.stringify([...svg.querySelectorAll(".edge")].map((edge) => edge.getAttribute("d"))));
+  const undo = async () => { await page.keyboard.press("Control+z"); await settle(); };
+  await open(`#name/${encodeURIComponent(thing)}`);
+
+  // Collapsing.
+  const toggle = cardOf(0).locator("header .fold");
+  await toggle.click();
+  if (await graph.isVisible()) problem(`${thing}: collapsing its card leaves the graph showing`);
+  if (!(await cardOf(0).locator("h3").isVisible())) problem(`${thing}: a collapsed card loses its name`);
+  if ((await toggle.getAttribute("aria-expanded")) !== "false") problem(`${thing}: a collapsed card is announced as open`);
+  await undo();
+  if (!(await graph.isVisible())) problem(`${thing}: undo does not open a collapsed card`);
+
+  // A state that is in the pane and that nothing lies over, to be dragged.
+  const built = await whereabouts(), builtArrows = await arrows(), address = await hash();
+  const grip = await graph.evaluate((svg) => {
+    const pane = document.getElementById("map").getBoundingClientRect();
+    for (const node of svg.querySelectorAll(".st")) {
+      const box = node.getBoundingClientRect(), x = box.x + box.width / 2, y = box.y + box.height / 2;
+      if (x > pane.left + 50 && x < pane.right - 90 && y > pane.top + 50 && y < pane.bottom - 90 && node.contains(document.elementFromPoint(x, y))) return { x, y };
+    }
+    return null;
+  });
+  if (!grip) problem(`${thing}: no state can be reached with a pointer`);
+  else {
+    const drag = async () => { await page.mouse.move(grip.x, grip.y); await page.mouse.down(); await page.mouse.move(grip.x + 20, grip.y + 14, { steps: 4 }); await page.mouse.move(grip.x + 38, grip.y + 33, { steps: 4 }); };
+    await drag();
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+    if ((await whereabouts()) !== built) problem(`${thing}: Escape does not put back a state being dragged`);
+    await drag();
+    await page.mouse.up();
+    await settle();
+    const moved = await whereabouts();
+    if (moved === built) problem(`${thing}: a state cannot be dragged`);
+    if ((await arrows()) === builtArrows) problem(`${thing}: the arrows do not follow a state that is dragged`);
+    if ((await hash()) !== address) problem(`${thing}: dragging a state opens it as a tap does`);
+    await page.reload();
+    await settle();
+    if ((await whereabouts()) !== moved) problem(`${thing}: a state that was moved goes back on a reload`);
+    await page.locator("#reset").click();
+    await settle();
+    if ((await whereabouts()) !== built) problem(`${thing}: Reset does not put the states back`);
+
+    // A swipe that starts on a state moves the map: only a touch that rests first picks the state up.
+    const touch = await page.context().newCDPSession(page), finger = (x, y) => [{ x, y, id: 1 }], before = await page.locator("#world").getAttribute("style");
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: finger(grip.x, grip.y) });
+    for (let i = 1; i <= 5; i++) await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: finger(grip.x + 8 * i, grip.y) });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    if ((await whereabouts()) !== built) problem(`${thing}: a swipe across a state moves the state`);
+    if ((await page.locator("#world").getAttribute("style")) === before) problem(`${thing}: a swipe that starts on a state does not move the map`);
+  }
+
+  // The keyboard moves what has the focus, and the panel has a button for each way.
+  await graph.locator(".st").first().focus();
+  await page.keyboard.press("ArrowDown");
+  if ((await whereabouts()) === built) problem(`${thing}: the arrow keys do not move a state that has the focus`);
+  await undo();
+  if ((await whereabouts()) !== built) problem(`${thing}: undo does not put back a state moved by the arrow keys`);
+
+  // Cards change places by their handle and by the keyboard, where a region has more than one.
+  const crowded = page.locator(".cards:has(> .card + .card)").first();
+  if ((await crowded.count()) > 0) {
+    const names = () => crowded.locator("> .card h3").allTextContents(), first = (await names())[0];
+    await open(`#name/${encodeURIComponent(first)}`);
+    const order = await names(), handle = crowded.locator("> .card .grip").first();
+    await handle.focus();
+    await page.keyboard.press("ArrowRight");
+    await settle();
+    if ((await names())[1] !== first) problem(`the arrow keys do not move the card of ${first}`);
+    if (!(await page.evaluate(() => document.activeElement.matches(".grip")))) problem(`moving the card of ${first} loses the focus`);
+    await undo();
+    const from = await handle.boundingBox(), over = await crowded.locator("> .card").nth(1).boundingBox();
+    await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(over.x + over.width - 12, over.y + over.height - 12, { steps: 8 });
+    await page.mouse.up();
+    await settle();
+    const dropped = await names();
+    if (dropped[0] === first) problem(`the card of ${first} cannot be dragged past the next one`);
+    if ([...dropped].sort().join() !== [...order].sort().join()) problem("dragging a card loses or repeats one");
+    await undo();
+    if ((await names()).join() !== order.join()) problem("undo does not put the cards back in order");
+  }
+  await open("");
+}
+
+/** What a control owes everyone: a name, an id of its own, and room for a finger or a pointer. */
+async function checkControls(page, problem) {
+  const { nameless, repeated, small } = await page.evaluate(() => {
+    const seen = [...document.querySelectorAll("button, a[href], input, [role=link]")].filter((node) => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+    const ids = [...document.querySelectorAll("[id]")].map(({ id }) => id);
+    const nameOf = (node) => node.getAttribute("aria-label") || node.textContent.trim() || node.labels?.[0]?.textContent;
+    return {
+      nameless: seen.filter((node) => !nameOf(node)).length, repeated: ids.filter((id, i) => ids.indexOf(id) !== i),
+      small: seen.filter((node) => { const box = node.getBoundingClientRect(); return node.matches(".btn") && (box.width < 24 || box.height < 24); }).map(nameOf),
+    };
+  });
+  if (nameless > 0) problem(`${nameless} controls have no name`);
+  if (repeated.length > 0) problem(`ids used twice: ${repeated.join(", ")}`);
+  if (small.length > 0) problem(`controls smaller than 24 pixels: ${[...new Set(small)].slice(0, 5).join(", ")}`);
+}
+
 /** Someone who asked for less motion gets none: nothing on the map is given a transition. */
 async function checkCalm(page, problem) {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -180,9 +293,11 @@ async function checkMap(page, name) {
   const requests = [];
   page.on("request", (request) => { if (!request.url().startsWith("file:")) requests.push(request.url()); });
   const problem = (text) => problems.push(`${name}: ${text}`);
-  // Waits out a flight of the map, then whatever is still moving: a busy machine runs behind the clock.
+  // Waits until the map has stopped flying, then for whatever is still moving: a busy machine runs behind the clock.
   const settle = async () => {
-    await page.waitForTimeout(450);
+    const lies = () => page.locator("#world").evaluate((world) => world.style.transform);
+    await page.waitForTimeout(300);
+    for (let was = null, now = await lies(); was !== now; now = await lies()) { was = now; await page.waitForTimeout(120); }
     await page.evaluate(() => Promise.all(document.getAnimations().map((moving) => moving.finished.catch(() => null))));
   };
   const heading = () => page.locator("#side h1").innerText();
@@ -211,6 +326,7 @@ async function checkMap(page, name) {
   await settle(); // The search just cleared, and its tiles go back to their groups.
   if (grouped) await checkGroups(page, atlas, { problem, settle });
   await checkCalm(page, problem);
+  await checkControls(page, problem);
 
   // Opening a region from the map gives an address that survives a reload, and the browser's Back leaves it.
   // Where the groups view is the whole map, the blocks are under it: the region is opened by its address.
@@ -230,7 +346,7 @@ async function checkMap(page, name) {
   if ((await heading()) !== home) problem("the browser's Back does not return to the whole map");
 
   // Diagrams: text of at least 11 pixels once a thing is open, and a tap on a label reaches that label.
-  const cards = page.locator(".card"), things = await cards.count();
+  const cards = page.locator(".cards > .card"), things = await cards.count();
   for (let i = 0; i < things; i++) {
     const thing = await cards.nth(i).locator("h3").textContent();
     await page.evaluate((address) => { location.hash = address; }, `#name/${encodeURIComponent(thing)}`);
@@ -248,6 +364,8 @@ async function checkMap(page, name) {
     if (smallest < 11) problem(`${thing}: diagram text is ${smallest.toFixed(1)} pixels`);
     if (covered > 0) problem(`${thing}: ${covered} arrow labels are covered by something else`);
   }
+  await checkControls(page, problem);
+  await checkArranging(page, { problem, settle });
   if (requests.length > 0) problem(`the page asked the network for ${requests[0]}`);
   console.log(`${name}: ${visited} addresses, ${files.length} files, ${refs.length} rules and moves, ${things} diagrams`);
 }
@@ -261,7 +379,8 @@ async function checkAt(name, viewport, { mapOnly = false } = {}) {
   await page.goto(pathToFileURL(resolve(target)).href);
   if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) problems.push(`${name}: the page scrolls sideways`);
 
-  if (await page.$("#map")) { await checkMap(page, name); return; }
+  page.setDefaultTimeout(5000);
+  if (await page.$("#map")) { await checkMap(page, name).catch((error) => problems.push(`${name}: the check could not go on: ${error.message.split("\n").slice(0, 3).join(" ")}`)); return; }
   if (mapOnly) return;
   const signals = await page.$$("button.signal");
   for (const [i, signal] of signals.entries()) {

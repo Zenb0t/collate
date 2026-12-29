@@ -33,13 +33,34 @@ with room, the whole map is drawn as groups instead:
   things, states, events and rules. A plain card grows from the tile to the region's place at an even
   pace, and the region's contents fade in on it. It is drawn alone: the other regions are not blocks
   beside it. What it meets waits down the two sides of the pane, each on the side it has round the hub,
-  and a tap on one opens that region in its place.
+  and a tap on one opens that region in its place. Where the region needs the room they shrink to a dot and
+  an arrow, and open out when pointed at.
 - **Back out**: inside a region the zoom stops at the size the region opened at. Zooming out from
   there shrinks the card back to the middle tile among what it meets, and zooming out of that goes back
-  to all the groups. One gesture takes one step, however long it coasts. "Whole map" and 0 go all the
+  to all the groups. One gesture, of a wheel or of two fingers, takes one step, however long it coasts. "Whole map" and 0 go all the
   way in one.
 - **The blocks** side by side are what a pane without room for the groups, a phone among them, still
   shows. A link between two regions, or a finding, is shown on its own regions' blocks and no others.
+
+## Arranging what is inside a region
+
+A graph is laid out by the build, and a reader can put it right by hand. None of this changes what the files
+say, and moving something never opens it.
+
+- **A state** is dragged, and its arrows follow. It lines up with the states near it; Ctrl or Cmd held down
+  lets it sit anywhere. By keyboard: the arrow keys, with Shift for a longer step. On a touch screen, rest a
+  finger on it first: a swipe still moves the map.
+- **A card** is moved among the others by the dots in its head, or by the arrow keys on them. A bar shows
+  where it will land.
+- **Collapse** a card with the arrow by its name, from the list in the panel, or all of a region's at once. A
+  collapsed card still says how many states and moves it holds, is outlined when something in it is lit, and
+  opens when a view asks for it by name.
+- Each thing's and state's own view has buttons that do the same moves without dragging. Escape puts back what
+  is being dragged; Ctrl or Cmd with Z undoes, with Shift too it does it again.
+
+The arrangement is kept in that reader's browser, for that file. **Copy for map.json** copies what differs
+from the build as `places`, `order` and `collapsed`: merge those keys into `map.json` and rebuild, and
+everyone gets it. A rebuilt map ignores a saved layout that misses a state.
 
 Build it from the repository's root, and rebuild it whenever an area is described or updated:
 
@@ -53,8 +74,10 @@ itself: a region per area, links from the index's links, where each state sits, 
 draw. Changes come from `changes/*.json`. Where the repository has git history it also counts, locally,
 the commits that touched an area's `paths` since its `commit`; without git that line is left out. It
 needs nothing written by hand. `page-check.mjs` opens every address the map has, at phone and desktop
-width and on a wide screen, walks the groups view where there is one, and fails on a script error, a network request, an address that leads nowhere, a cited file the
-search misses, a link drawn across a region, a covered label or diagram text too small to read.
+width and on two wide screens, walks the groups view where there is one, drags, reorders, collapses and undoes,
+and fails on a script error, a network request, an address that leads nowhere, a cited file the search
+misses, a link drawn across a region, groups that overlap, a control without a name, a covered label or
+diagram text too small to read.
 
 ## What you decide: `docs/domain/map.json`
 
@@ -72,7 +95,9 @@ one. Write it after the first build, to say what the build cannot know.
   "regions":  [ { "id": "sales", "name": "Orders", "area": "orders", "partial": "<what is described and what is not>" } ],
   "grid":     { "areas": "\"sales money\" \"people money\"", "columns": "960px 1200px" },
   "gridWide": { "areas": "\"sales money people\"", "columns": "960px 1200px 960px" },
-  "groups":   [ { "name": "Selling", "regions": ["sales", "people"] }, { "name": "Money", "regions": ["money"] } ] }
+  "groups":   [ { "name": "Selling", "regions": ["sales", "people"] }, { "name": "Money", "regions": ["money"] } ],
+  "order":    { "sales": ["Order", "Quote"] },
+  "collapsed": ["Quote", "money/events"] }
 ```
 
 - **`headline` and `findings`** are the reason to write this file: see "Findings across areas" below.
@@ -101,7 +126,10 @@ one. Write it after the first build, to say what the build cannot know.
 - **`groups`** is the level above regions: four to seven names a person in the business would use, in
   the order work passes through them, each with its regions. Every region goes in exactly one, and the
   build fails otherwise. With groups, a pane of at least 900 by 720 pixels opens on the groups view in
-  place of the blocks. See "The groups view" below.
+  place of the blocks. See "The groups view" above.
+- **`order`** is the order of the cards in a region, by thing; any it leaves out follow. **`collapsed`** names
+  the cards that start collapsed: a thing, or `<region>/events` for its list of what happens. Both are
+  easiest to make on the page: see "Arranging what is inside a region" above.
 
 ## Findings across areas
 
