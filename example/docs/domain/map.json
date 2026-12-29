@@ -34,5 +34,28 @@
  "grid": {
   "areas": "\"holds loans fines\" \"members catalogue outside\"",
   "columns": "1200px 1200px 760px"
- }
+ },
+ "groups": [
+  {
+   "name": "Lending",
+   "regions": [
+    "loans",
+    "holds"
+   ]
+  },
+  {
+   "name": "Money",
+   "regions": [
+    "fines",
+    "outside"
+   ]
+  },
+  {
+   "name": "People and stock",
+   "regions": [
+    "members",
+    "catalogue"
+   ]
+  }
+ ]
 }
