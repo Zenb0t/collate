@@ -343,6 +343,14 @@ async function checkStyle(page, { problem, settle }) {
   await page.locator("#style").click();
   await settle();
   if ((await lies()) !== before) problem("style: opening the settings moves the map away from what was open");
+  const isOn = () => page.locator("#style").getAttribute("aria-pressed"), address = () => page.evaluate(() => location.hash);
+  if ((await isOn()) !== "true") problem("style: the button does not show that the settings are open");
+  await page.locator("#style").click();
+  await settle();
+  if (!(await address()).startsWith("#region/") || (await isOn()) === "true") problem("style: a second tap on the button does not close the settings and go back to what was open");
+  if ((await lies()) !== before) problem("style: closing the settings moves the map");
+  await page.evaluate(() => { location.hash = "#style"; });
+  await settle();
   for (const theme of ["light", "dark"]) {
     await choose(`theme:${theme}`);
     for (const colour of ["#000000", "#ffffff", "#0000ff", "#ffff00", "#7f7f7f"]) {
