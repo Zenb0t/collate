@@ -77,7 +77,8 @@ Commit these with the code. A pull request then shows the domain difference besi
 `docs/domain/map.html` shows the whole product on one zoomable page: a block per region, solid where it
 has been described and dashed where it is only named, arrows where regions meet, and each thing's states
 when you zoom in. Search it before a change: a file path, a thing, a state or a word opens the rules it
-carries and what else touches it, and every view has a link you can share. It is built from the files the
+carries and what else touches it, and every view has a link you can share. Inside a region, drag a state or a
+graph to where it reads best and collapse the ones you do not need. It is built from the files the
 skill already keeps and needs nothing written by hand.
 
 [`example/`](example/) holds an invented library with its map and one change page, to open and tap through.
@@ -96,6 +97,9 @@ The same example is on the project page: <https://zenb0t.github.io/collate/>.
 | `map.mjs` | Draws `docs/domain/map.html`, a zoomable map of the whole domain, from the index, the area files and the glossary |
 | `cross.mjs` | Lists where two areas' descriptions must be read side by side: shared things, links between areas, outside systems, undescribed meeting points |
 | `page-check.mjs` | Opens a page or the map in headless Chromium at phone and desktop size, and the map on a wide screen too, and tries everything on it (needs Playwright) |
+
+To change the pages themselves, edit the two templates in `collate/` and run `node dev/lint-templates.mjs`: it
+finds values written by hand where the design has a token, and styles, names and comments left behind.
 
 ## Which model
 
