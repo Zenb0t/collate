@@ -268,6 +268,19 @@ async function checkArranging(page, { problem, settle }) {
     await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     if ((await whereabouts()) !== built) problem(`${thing}: a swipe across a state moves the state`);
     if ((await page.locator("#world").getAttribute("style")) === before) problem(`${thing}: a swipe that starts on a state does not move the map`);
+
+    // A finger never rests quite still: it trembles by a pixel or two, and still picks the state up. Then it is put down.
+    await open("");
+    await open(address); // The swipe moved the map: this brings the state back to where the finger comes down.
+    const send = (type, x, y) => touch.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : finger(x, y) });
+    await send("touchStart", grip.x, grip.y);
+    for (let i = 1; i <= 10; i++) { await send("touchMove", grip.x + (i % 2 ? 2 : -1), grip.y + (i % 3 ? 1 : -1)); await page.waitForTimeout(40); }
+    for (let i = 1; i <= 6; i++) await send("touchMove", grip.x + 6 * i, grip.y + 5 * i);
+    await send("touchEnd");
+    await settle();
+    if ((await whereabouts()) === built) problem(`${thing}: a finger that rests on a state cannot move it`);
+    await undo();
+    if ((await whereabouts()) !== built) problem(`${thing}: undo does not put back a state moved by a finger`);
   }
 
   // The keyboard moves what has the focus, and the panel has a button for each way.
