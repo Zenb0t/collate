@@ -88,7 +88,7 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
 .narrow .join{font-size:calc(var(--k)*11px);padding:calc(var(--k)*2px) calc(var(--k)*6px)}
 #map:not(.far) .join{font-size:16px;padding:7px 10px;border-radius:14px}
 /* With many links, only those of the region pointed at or open are drawn */
-.quiet #wires path:not(.lit),.quiet .join:not(.lit){display:none}
+.quiet #wires path:not(.lit,.here),.quiet .join:not(.lit,.here){display:none}
 #atlas{position:absolute;inset:0;background:var(--bg);overflow:hidden;cursor:default;font-size:12.5px}
 #atlas.still *{transition:none!important}
 #spokes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
@@ -119,7 +119,7 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
 #cloak.done{background:var(--c);border:0}
 #cloak.half{border:0;box-shadow:inset 0 0 0 4px var(--c)}
 #world.back{transition:opacity .22s}
-.solo .region:not(.here){visibility:hidden;pointer-events:none}.solo #wires,.solo .join{display:none}
+.solo .region:not(.here){visibility:hidden;pointer-events:none}.solo #wires path:not(.here),.solo .join:not(.here){display:none}
 #ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:8px}#ctl button:disabled{opacity:.35;cursor:default}
 #ctl button{background:var(--ink);color:var(--bg);border-radius:12px;min-width:44px;height:44px;padding:0 14px;font-weight:600;text-align:center}
 
@@ -129,7 +129,7 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
   #map{grid-area:2/1}#side{grid-area:3/1;border-inline-start:0;border-top:1px solid var(--line);padding:8px 16px 40px}#side h1{font-size:24px}
   #ctl{right:8px;bottom:8px}#ctl button{padding:0 12px}
 }
-@media(prefers-reduced-motion:reduce){.near,#atlas *{transition:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </head>
 <body>
@@ -426,7 +426,7 @@ const groupOf = (id) => GROUPS.find((group) => group.regions.includes(id));
 const ROOM = { w: 900, h: 720 };
 // What the groups view shows now: all the groups ('ring'), one region and what it meets ('hub'), or, with a region open, its links round the
 // rim of the pane ('rim'). Then what the panel shows.
-let face = null, shownNow = {}, homeNow = true, morphing = null, resting = 0;
+let face = null, shownNow = {}, morphing = null, resting = 0;
 const cloak = $('cloak');
 const roomy = () => GROUPS.length > 0 && map.clientWidth >= ROOM.w && map.clientHeight >= ROOM.h;
 /** One step of zoom between the groups, one region among what it meets, and inside a region. `true` tells a gesture it has had its step. */
@@ -464,16 +464,40 @@ function spokeOf(from, to, { out = false, back = false, rope = false } = {}) {
   spokes.append(path);
   return path;
 }
-/** The groups as boxes that hug their areas, on a ring, so that links between groups cross the empty middle and no box. */
+const overlapOf = (a, b, gap) => [Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x) + gap, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y) + gap];
+/** Boxes moved apart, each pair the shorter way, until none is nearer another than `gap`; null when the pane cannot hold them so. */
+function spread(boxes, W, H, gap = 14) {
+  const placed = boxes.map((box) => ({ ...box }));
+  const keepIn = (box) => { box.x = Math.max(gap, Math.min(W - box.w - gap, box.x)); box.y = Math.max(gap, Math.min(H - box.h - gap, box.y)); };
+  placed.forEach(keepIn);
+  for (let round = 0; round < 400; round++) {
+    let clear = true;
+    placed.forEach((a, i) => placed.slice(i + 1).forEach((b) => {
+      const [dx, dy] = overlapOf(a, b, gap);
+      if (dx <= .5 || dy <= .5) return;
+      clear = false;
+      const [side, by] = dx < dy ? ['x', dx] : ['y', dy], sign = a[side] <= b[side] ? 1 : -1;
+      a[side] -= sign * by / 2; b[side] += sign * by / 2;
+      keepIn(a); keepIn(b);
+    }));
+    if (clear) return placed;
+  }
+  return null;
+}
+/** The groups as boxes that hug their areas, on a ring, so that links between groups cross the empty middle. Tiles are as tall as leaves every box clear. */
 function ringOf(W, H) {
-  const rows = Math.max(...GROUPS.map((group) => Math.ceil(group.regions.length / 2))), tw = Math.min(150, (W / 3 - 60) / 2), th = Math.max(24, Math.min(36, ((H - 60) / 3 - 40) / rows - 8));
-  const bw = 2 * tw + 32, high = (n) => 40 + Math.ceil(n / 2) * (th + 8), tall = high(rows * 2), rx = W / 2 - bw / 2 - 14, ry = H / 2 - tall / 2 - 14, at = {}, boxes = [];
-  GROUPS.forEach((group, i) => {
-    const a = (-150 + i * 360 / GROUPS.length) * Math.PI / 180, bh = high(group.regions.length);
-    const x = W / 2 + Math.max(-rx, Math.min(rx, rx * Math.cos(a) * 1.1547)) - bw / 2, y = H / 2 + ry * Math.sin(a) - bh / 2;
-    boxes.push({ x, y, w: bw, h: bh });
-    group.regions.forEach((id, n) => { at[id] = { x: x + 12 + (n % 2) * (tw + 8), y: y + 36 + Math.floor(n / 2) * (th + 8), w: tw, h: th }; });
-  });
+  const tw = Math.min(150, (W / 3 - 60) / 2), bw = 2 * tw + 32, high = (n, th) => 40 + Math.ceil(n / 2) * (th + 8);
+  const ring = (th) => {
+    const tall = high(Math.max(...GROUPS.map((group) => group.regions.length)), th), rx = W / 2 - bw / 2 - 14, ry = Math.max(0, H / 2 - tall / 2 - 14);
+    return GROUPS.map((group, i) => {
+      const a = (-150 + i * 360 / GROUPS.length) * Math.PI / 180, bh = high(group.regions.length, th);
+      return { x: W / 2 + Math.max(-rx, Math.min(rx, rx * Math.cos(a) * 1.1547)) - bw / 2, y: H / 2 + ry * Math.sin(a) - bh / 2, w: bw, h: bh };
+    });
+  };
+  let th = 36, boxes = spread(ring(th), W, H);
+  while (!boxes && th > 24) { th -= 2; boxes = spread(ring(th), W, H); }
+  boxes ??= ring(th);
+  const at = Object.fromEntries(GROUPS.flatMap((group, i) => group.regions.map((id, n) => [id, { x: boxes[i].x + 12 + (n % 2) * (tw + 8), y: boxes[i].y + 36 + Math.floor(n / 2) * (th + 8), w: tw, h: th }])));
   return { at, boxes };
 }
 /** Tiles stepped round a closed path at an even pace measured in tiles, from the left and clockwise: more fit down the sides than along the top. */
@@ -606,6 +630,10 @@ function showFace(moving = false) {
   face = next;
   map.classList.toggle('solo', drawn.length > 0);
   for (const region of DATA.regions) region.el.classList.toggle('here', drawn.includes(region));
+  for (const link of LINKS) {
+    const here = shownNow.link ? link === shownNow.link && drawn.length > 1 : link.from !== link.to && [link.from, link.to].every((id) => drawn.includes(REGION[id]));
+    for (const node of [link.wire, link.badge]) node.classList.toggle('here', here);
+  }
   atlas.hidden = !face;
   world.inert = Boolean(face) && face.mode !== 'rim';
   $('in').disabled = $('out').disabled = face?.mode === 'ring'; // All the groups: there is nothing to zoom but a tile under the pointer.
@@ -656,7 +684,6 @@ function boxOf(...nodes) {
   const left = Math.min(...rects.map((r) => r.left)), top = Math.min(...rects.map((r) => r.top));
   return { x: (left - origin.left) / view.k, y: (top - origin.top) / view.k, w: (Math.max(...rects.map((r) => r.right)) - left) / view.k, h: (Math.max(...rects.map((r) => r.bottom)) - top) / view.k };
 }
-/** Brings a box into view, no smaller than `min`: what does not fit then starts at its top left. */
 /** The scale at which a box fits the pane, and the room it was fitted to. With a region's links down the sides of the pane, it keeps clear of them. */
 function fitted({ w, h: high }, { min = 0, max = 1.4, foot = 0 } = {}) {
   const padX = face?.mode === 'rim' ? 160 : 10, padY = 10, W = map.clientWidth - 2 * padX, H = map.clientHeight - 2 * padY - foot;
@@ -664,6 +691,7 @@ function fitted({ w, h: high }, { min = 0, max = 1.4, foot = 0 } = {}) {
 }
 /** How a lone region is fitted: no smaller than its diagrams can be read at, no larger than life. */
 const ALONE = { min: DETAIL, max: 1 };
+/** Brings a box into view, no smaller than `min`: what does not fit then starts at its top left. */
 function fit({ x, y, w, h: high }, { min = 0, max = 1.4, foot = 0, now = false } = {}) {
   const { k, padX, padY, W, H } = fitted({ w, h: high }, { min, max, foot });
   fly({ k, x: padX + Math.max(0, (W - w * k) / 2) - x * k, y: padY + Math.max(0, (H - high * k) / 2) - y * k }, now);
@@ -712,7 +740,12 @@ const sameTarget = (a, b) => a?.thing === b?.thing && String(a?.regions?.map(({ 
 
 $('in').onclick = () => zoom(1.6);
 $('out').onclick = () => zoom(1 / 1.6);
-$('all').onclick = () => { if (location.hash.length > 1) go(''); look(null); };
+/** Out to everything: all the groups, or the blocks where the pane has no room for groups. */
+function wholeMap() {
+  if (location.hash.length > 1) go('');
+  if (!face) look(null);
+}
+$('all').onclick = wholeMap;
 // One gesture takes one step: a wheel or pinch that has stepped between views is ignored until it pauses, its coasting included.
 let spent = false, wheeled = 0;
 map.addEventListener('wheel', (e) => {
@@ -732,7 +765,7 @@ addEventListener('pointermove', (e) => {
   const before = [...fingers.values()].map((p) => [...p]), dx = e.clientX - finger[0], dy = e.clientY - finger[1];
   [finger[0], finger[1]] = [e.clientX, e.clientY];
   dragged += Math.abs(dx) + Math.abs(dy);
-  if (dragged < 6 || (face && face.mode !== 'rim')) return; // The groups stay put; inside a region the map moves as ever.
+  if (dragged < 6 || (fingers.size === 1 && face && face.mode !== 'rim')) return; // The groups stay put under one finger; two step between views.
   map.classList.add('drag');
   if (fingers.size === 1) { view = { ...view, x: view.x + dx, y: view.y + dy }; apply(); return; }
   const after = [...fingers.values()], apart = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, r = map.getBoundingClientRect();
@@ -1049,7 +1082,7 @@ function render({ typing = false, first = false } = {}) {
   document.title = isHome ? 'Domain map' : `${shown.title} · Domain map`;
   side.scrollTop = typing ? 0 : history.state?.top ?? 0;
   light(shown);
-  shownNow = shown; homeNow = isHome;
+  shownNow = shown;
   const move = showFace(true);
   if (move?.left) target = shown.look ?? null;
   else if (first || move?.enter || !sameTarget(target, shown.look ?? null)) look(shown.look ?? null, first || Boolean(move?.enter));
@@ -1073,7 +1106,7 @@ query.addEventListener('input', () => {
 });
 
 /* ---------- keyboard ---------- */
-const KEYS = { ArrowLeft: () => pan(90, 0), ArrowRight: () => pan(-90, 0), ArrowUp: () => pan(0, 90), ArrowDown: () => pan(0, -90), '+': () => zoom(1.4), '=': () => zoom(1.4), '-': () => zoom(1 / 1.4), 0: () => { if (face?.mode === 'hub') go(''); look(null); } };
+const KEYS = { ArrowLeft: () => pan(90, 0), ArrowRight: () => pan(-90, 0), ArrowUp: () => pan(0, 90), ArrowDown: () => pan(0, -90), '+': () => zoom(1.4), '=': () => zoom(1.4), '-': () => zoom(1 / 1.4), 0: () => face ? wholeMap() : look(null) };
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const pressed = e.target.closest?.('.arr,.st');
