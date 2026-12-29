@@ -1045,8 +1045,11 @@ map.addEventListener('wheel', (e) => {
   const r = map.getBoundingClientRect();
   spent = zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), e.clientX - r.left, e.clientY - r.top, true);
 }, { passive: false });
-const fingers = new Map();
-let dragged = 0;
+const fingers = new Map(), landed = new Map(); // Where each finger is, and where it came down.
+/* A press is a tap until it strays this far from where it came down. A finger trembles more than a mouse, even at rest. */
+const SLACK = { touch: 10, other: 6 };
+let strayed = false;
+const strays = (e, [x, y]) => Math.hypot(e.clientX - x, e.clientY - y) >= (SLACK[e.pointerType] ?? SLACK.other);
 /* A finger or the pointer on something that can be moved holds it; anywhere else it holds the map. A touch has to rest there first, so that a swipe still moves the map. */
 const REST = 250, EDGE = 36;
 let hold = null;
@@ -1073,20 +1076,21 @@ function letGo(kept) {
   clearTimeout(resting);
   hold = null;
   map.classList.remove('moving');
-  if (live) grab.end(kept && dragged >= 6);
+  if (live) grab.end(kept && strayed);
 }
 /** Near an edge of the pane, the map comes along under what is held. */
 function drift() {
   if (!hold?.live) return;
   const pane = map.getBoundingClientRect(), pull = (at, low, high) => at < low + EDGE ? 1 : at > high - EDGE ? -1 : 0;
   const dx = pull(hold.at[0], pane.left, pane.right) * 8, dy = pull(hold.at[1], pane.top, pane.bottom) * 8;
-  if (dragged >= 6 && (dx || dy)) { view = { ...view, x: view.x + dx, y: view.y + dy }; apply(); moveHold(); }
+  if (strayed && (dx || dy)) { view = { ...view, x: view.x + dx, y: view.y + dy }; apply(); moveHold(); }
   requestAnimationFrame(drift);
 }
 map.addEventListener('pointerdown', (e) => {
   if (e.target.closest('.toolbar')) return;
-  if (!fingers.size) { dragged = 0; spent = false; }
+  if (!fingers.size) { strayed = false; spent = false; }
   fingers.set(e.pointerId, [e.clientX, e.clientY]);
+  landed.set(e.pointerId, [e.clientX, e.clientY]);
   cancelAnimationFrame(frame);
   if (hold) letGo(false); else if (fingers.size === 1) takeHold(e); // A second finger is a pinch, not a move.
 });
@@ -1096,23 +1100,23 @@ addEventListener('pointermove', (e) => {
   if (!finger) return;
   const before = [...fingers.values()].map((p) => [...p]), dx = e.clientX - finger[0], dy = e.clientY - finger[1];
   [finger[0], finger[1]] = [e.clientX, e.clientY];
-  dragged += Math.abs(dx) + Math.abs(dy);
-  if (hold && !hold.live && hold.touch && dragged >= 6) letGo(false); // It swiped before it rested.
+  strayed ||= strays(e, landed.get(e.pointerId));
+  if (hold && !hold.live && hold.touch && strayed) letGo(false); // It swiped before it rested.
   if (hold) {
-    if (dragged < 6) return;
+    if (!strayed) return;
     Object.assign(hold, { at: finger, free: e.ctrlKey || e.metaKey });
     if (!hold.live) beginHold();
     moveHold();
     return;
   }
-  if (dragged < 6 || (fingers.size === 1 && face && face.mode !== 'rim')) return; // The groups stay put under one finger; two step between views.
+  if (!strayed || (fingers.size === 1 && face && face.mode !== 'rim')) return; // The groups stay put under one finger; two step between views.
   map.classList.add('drag');
   if (fingers.size === 1) { view = { ...view, x: view.x + dx, y: view.y + dy }; apply(); return; }
   const after = [...fingers.values()], apart = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, r = map.getBoundingClientRect();
   if (!spent) spent = zoom(apart(after) / apart(before), (after[0][0] + after[1][0]) / 2 - r.left, (after[0][1] + after[1][1]) / 2 - r.top, true);
 });
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (hold?.id === e.pointerId) letGo(type === 'pointerup'); fingers.delete(e.pointerId); if (!fingers.size) map.classList.remove('drag'); });
-map.addEventListener('click', (e) => { if (dragged >= 6 && e.detail > 0) { e.stopPropagation(); e.preventDefault(); dragged = 0; } }, true);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { if (hold?.id === e.pointerId) letGo(type === 'pointerup'); fingers.delete(e.pointerId); landed.delete(e.pointerId); if (!fingers.size) map.classList.remove('drag'); });
+map.addEventListener('click', (e) => { if (strayed && e.detail > 0) { e.stopPropagation(); e.preventDefault(); strayed = false; } }, true);
 
 /* ---------- pieces of the panel ---------- */
 const section = (title, rows) => rows.length ? [h('h2', {}, title), rows] : [];
@@ -1458,7 +1462,7 @@ query.addEventListener('input', () => {
 const KEYS = { ArrowLeft: () => pan(90, 0), ArrowRight: () => pan(-90, 0), ArrowUp: () => pan(0, 90), ArrowDown: () => pan(0, -90), '+': () => zoom(1.4), '=': () => zoom(1.4), '-': () => zoom(1 / 1.4), 0: () => face ? wholeMap() : look(null) };
 const WAYS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && hold?.live) { e.preventDefault(); letGo(false); fingers.clear(); return; }
+  if (e.key === 'Escape' && hold?.live) { e.preventDefault(); letGo(false); fingers.clear(); landed.clear(); return; }
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.target !== query && ['z', 'y'].includes(e.key.toLowerCase())) { e.preventDefault(); if (e.shiftKey || e.key.toLowerCase() === 'y') redo(); else undo(); return; }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const pressed = e.target.closest?.('.arr,.st');
