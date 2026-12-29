@@ -78,6 +78,19 @@ async function checkGroups(page, atlas, { problem, settle }) {
     return boxes.filter((a, i) => boxes.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length;
   });
   if (boxesOverlap > 0) problem(`${boxesOverlap} groups overlap another in the groups view`);
+  // The lines let a pointer through, so they are made solid while the page is asked what lies on top along each of them.
+  const struck = await atlas.evaluate((node) => {
+    const lines = node.querySelector("#spokes"), paths = [...lines.querySelectorAll("path")], boxes = [...node.querySelectorAll(".grp")].map((box) => box.getBoundingClientRect());
+    lines.style.pointerEvents = "auto";
+    for (const path of paths) path.style.pointerEvents = "stroke";
+    const showsInABox = (path) => Array.from({ length: 41 }, (_, i) => path.getPointAtLength(path.getTotalLength() * i / 40).matrixTransform(path.getScreenCTM()))
+      .some(({ x, y }) => boxes.some((box) => x > box.left + 2 && x < box.right - 2 && y > box.top + 2 && y < box.bottom - 2) && paths.includes(document.elementFromPoint(x, y)));
+    const count = paths.filter(showsInABox).length;
+    lines.style.pointerEvents = "";
+    for (const path of paths) path.style.pointerEvents = "";
+    return count;
+  });
+  if (struck > 0) problem(`${struck} links are drawn across a group they do not belong to`);
   const whole = await tight();
   if (whole.cut.length > 0) problem(`text cut off in the groups view of: ${whole.cut.join(", ")}`);
   if (whole.overlaps > 0) problem(`${whole.overlaps} tiles overlap in the groups view`);
