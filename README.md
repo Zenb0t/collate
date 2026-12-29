@@ -100,6 +100,8 @@ The same example is on the project page: <https://zenb0t.github.io/collate/>.
 
 To change the pages themselves, edit the two templates in `collate/` and run `node dev/lint-templates.mjs`: it
 finds values written by hand where the design has a token, and styles, names and comments left behind.
+`node dev/test-maps.mjs <folder>` builds two maps of made-up content for `page-check.mjs`, for what the example is
+too small to show. Every pull request runs both, and checks that the example's pages match what the tools build.
 
 ## Which model
 

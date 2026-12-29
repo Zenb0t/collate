@@ -1,0 +1,64 @@
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  templates:
+    name: Templates and built pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Lint the templates
+        run: node dev/lint-templates.mjs
+      - name: The committed example is what the tools build
+        working-directory: example
+        run: |
+          node ../collate/tools/build.mjs docs/domain/changes/c2d4e6f-loans.json --before docs/domain/before/loans.json --after docs/domain/loans.json
+          node ../collate/tools/map.mjs
+          git diff --exit-code -- .
+
+  pages:
+    name: Page check (${{ matrix.page.name }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        page:
+          - { name: example map, file: example/docs/domain/map.html }
+          - { name: example change, file: example/docs/domain/changes/c2d4e6f-loans.html }
+          - { name: several graphs, file: test-maps/graphs/docs/domain/map.html }
+          - { name: 33 areas, file: test-maps/large/docs/domain/map.html }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Install the browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Build the test maps
+        run: node dev/test-maps.mjs test-maps
+      - name: Open the page and use it
+        env:
+          PAGE: ${{ matrix.page.file }}
+        run: node collate/tools/page-check.mjs "$PAGE"
