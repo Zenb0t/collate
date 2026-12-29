@@ -129,7 +129,7 @@ svg text{fill:var(--ink);font-size:var(--t-note);text-anchor:middle}
 #spokes path.lit{stroke-width:3;opacity:1}
 #spokes .rope{stroke:var(--mute);opacity:.3;transition:opacity var(--fast)}#spokes .rope.lit{stroke:var(--ink);opacity:.95}#spokes .rope.dull{opacity:.08}
 .grp,.spot,.gtag{position:absolute;left:0;top:0;transition:transform var(--move) var(--ease),opacity var(--move)}
-.grp{border:1.5px solid var(--line);border-radius:var(--r-card);background:var(--bg)}.grp.lit{border-color:var(--ink)}
+.grp{z-index:var(--z-line);border:1.5px solid var(--line);border-radius:var(--r-card);background:var(--bg)}.grp.lit{border-color:var(--ink)}
 .grp b,.gtag{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700}
 .grp b{position:absolute;left:12px;top:8px;font-size:var(--t-note)}
 .grp small{position:absolute;right:12px;top:9px;color:var(--mute);font-size:var(--t-small);font-variant-numeric:tabular-nums}.grp small.n{color:var(--ink);font-weight:700}
