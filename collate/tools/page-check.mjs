@@ -317,6 +317,54 @@ async function checkArranging(page, { problem, settle }) {
   await open("");
 }
 
+/**
+ * The style settings: each choice shows at once, names stay readable on any colour in light and in dark, it is kept over
+ * a reload, and Reset gives back the design's own.
+ */
+async function checkStyle(page, { problem, settle }) {
+  const look = () => page.evaluate(() => {
+    const probe = document.body.appendChild(document.createElement("i"));
+    const read = (property, value) => { probe.style[property] = value; return getComputedStyle(probe)[property]; };
+    const found = { area: read("color", "var(--c)"), ink: read("color", "var(--ink)"), accent: read("color", "var(--green)"), ground: read("color", "var(--bg)"), corner: read("borderTopLeftRadius", "var(--r-card)"), panel: getComputedStyle(document.getElementById("side")).zoom };
+    probe.remove();
+    return found;
+  });
+  const contrast = (a, b) => {
+    const [low, high] = [a, b].map((colour) => colour.match(/[\d.]+/g).slice(0, 3).map((v) => v / 255).map((v) => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4))
+      .map(([r, g, b]) => .2126 * r + .7152 * g + .0722 * b).sort((x, y) => x - y);
+    return (high + .05) / (low + .05);
+  };
+  const choose = (choice) => page.locator(`[data-style="${choice}"]`).click();
+  const design = await look();
+  const lies = () => page.locator("#world").evaluate((world) => world.style.transform);
+  await page.evaluate(() => { location.hash = `#region/${document.querySelector(".region").style.gridArea.split("/")[0].trim()}`; });
+  await settle();
+  const before = await lies();
+  await page.locator("#style").click();
+  await settle();
+  if ((await lies()) !== before) problem("style: opening the settings moves the map away from what was open");
+  for (const theme of ["light", "dark"]) {
+    await choose(`theme:${theme}`);
+    for (const colour of ["#000000", "#ffffff", "#0000ff", "#ffff00", "#7f7f7f"]) {
+      await page.locator("#own").evaluate((input, value) => { input.value = value; input.dispatchEvent(new Event("input", { bubbles: true })); }, colour);
+      const { area, ink, accent, ground } = await look();
+      if (contrast(area, ink) < 4.5) problem(`style: names are hard to read on ${colour} in ${theme}`);
+      if (contrast(accent, ground) < 4.5) problem(`style: marks in ${colour} are hard to see in ${theme}`);
+    }
+  }
+  for (const choice of ["hue:coral", "corners:square", "reading:large", "motion:none"]) await choose(choice);
+  const chosen = await look();
+  for (const part of ["area", "corner", "panel"]) if (chosen[part] === design[part]) problem(`style: a choice does not change the ${part}`);
+  if ((await page.locator('[data-style="hue:coral"]').getAttribute("aria-pressed")) !== "true") problem("style: the chosen colour is not marked");
+  await page.reload();
+  await settle();
+  if (JSON.stringify(await look()) !== JSON.stringify(chosen)) problem("style: what was chosen is lost on a reload");
+  await page.locator("#unstyle").click();
+  if (JSON.stringify(await look()) !== JSON.stringify(design)) problem("style: Reset does not give back the design's own");
+  await page.evaluate(() => { location.hash = ""; });
+  await settle();
+}
+
 /** What a control owes everyone: a name, an id of its own, and room for a finger or a pointer. */
 async function checkControls(page, problem) {
   const { nameless, repeated, small } = await page.evaluate(() => {
@@ -379,6 +427,7 @@ async function checkMap(page, name) {
   await settle(); // The search just cleared, and its tiles go back to their groups.
   if (grouped) await checkGroups(page, atlas, { problem, settle });
   await checkCalm(page, problem);
+  await checkStyle(page, { problem, settle });
   await checkControls(page, problem);
 
   // Opening a region from the map gives an address that survives a reload, and the browser's Back leaves it.

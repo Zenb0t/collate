@@ -62,6 +62,13 @@ The arrangement is kept in that reader's browser, for that file, and nobody else
 **Reset layout** goes back to what the build worked out. A rebuilt map still opens cleanly: a saved layout
 that misses a state is ignored, and a new card goes after the ones that were put in order.
 
+## Style
+
+The button beside the search opens the style settings: light or dark, the colour of described areas (six to
+pick from, or any other), corners, the size of the panel, and motion. Each shows on the map at once and is kept
+in that reader's browser, for every map opened from the same place. A colour is made lighter or darker where names would be
+hard to read on it. **Reset style** goes back to the design's own.
+
 Build it from the repository's root, and rebuild it whenever an area is described or updated:
 
 ```

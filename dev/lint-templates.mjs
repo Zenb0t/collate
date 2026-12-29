@@ -42,7 +42,7 @@ const RULES = {
     .filter((name) => !new RegExp(`(^|[^\\w-])${name}([^\\w-]|$)`, "m").test(script + markup)).map((name) => `.${name} is styled and never used`),
   /** `!important` ends an argument that specificity should not have started. These are the ones it is for. */
   important: ({ css }) => all(css, /([^{}]+)\{[^{}]*!important[^{}]*\}/g).map((selector) => selector.trim())
-    .filter((selector) => !/hidden|^\*,|\.still|\.moving|\.tight/.test(selector)).map((selector) => `${selector} needs !important`),
+    .filter((selector) => !/hidden|^\*,|\.still|\.moving|data-motion|\.tight/.test(selector)).map((selector) => `${selector} needs !important`),
   /** What is declared is used, and a comment describes what is under it. */
   leftovers: ({ script }) => [
     ...unique(all(script, /\b(?:const|let|function)\s+([\w$]+)/g)).filter((name) => script.split(new RegExp(`(?<![\\w$])${name.replace(/\$/g, "\\$&")}(?![\\w$])`)).length === 2).map((name) => `${name} is declared and never used`),

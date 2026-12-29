@@ -78,7 +78,7 @@ Commit these with the code. A pull request then shows the domain difference besi
 has been described and dashed where it is only named, arrows where regions meet, and each thing's states
 when you zoom in. Search it before a change: a file path, a thing, a state or a word opens the rules it
 carries and what else touches it, and every view has a link you can share. Inside a region, drag a state or a
-graph to where it reads best and collapse the ones you do not need. It is built from the files the
+graph to where it reads best and collapse the ones you do not need. Its colour, corners and text size are yours to set. It is built from the files the
 skill already keeps and needs nothing written by hand.
 
 [`example/`](example/) holds an invented library with its map and one change page, to open and tap through.
