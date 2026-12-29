@@ -208,6 +208,7 @@ async function checkMap(page, name) {
   await page.fill("#q", "");
 
   const atlas = page.locator("#atlas:not([hidden])"), grouped = (await atlas.count()) > 0;
+  await settle(); // The search just cleared, and its tiles go back to their groups.
   if (grouped) await checkGroups(page, atlas, { problem, settle });
   await checkCalm(page, problem);
 

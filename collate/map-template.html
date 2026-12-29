@@ -6,51 +6,69 @@
 <title>Domain map</title>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#555555,#a8a8a8);--line:light-dark(#d4d4d4,#3a3a3a);--card:light-dark(#ffffff,#0c0c0c);
---c:light-dark(#8db600,#4a6200);--green:light-dark(#4a6b00,#a4d21a);--tint:light-dark(#f1f7dc,#1a2300);--sel:light-dark(#000000,#ffffff)}
+--c:light-dark(#8db600,#4a6200);--green:light-dark(#4a6b00,#a4d21a);--tint:light-dark(#f1f7dc,#1a2300);--sel:light-dark(#000000,#ffffff);--hover:light-dark(#f0f0f0,#262626);
+/* Groups, in the order they are listed */
+--hue-1:light-dark(#1f4e9c,#8ab4ff);--hue-2:light-dark(#b3261e,#ff9a8f);--hue-3:light-dark(#6a3fa0,#c9a6ff);--hue-4:light-dark(#3d3d3d,#bdbdbd);--hue-5:light-dark(#8a5a00,#f0c060);--hue-6:light-dark(#00695c,#5fd4c4);--hue-7:light-dark(#a3006b,#ff8fd0);--hue-8:light-dark(#005f8a,#7fd0f5);
+/* Type, corners, time and the least size of a control */
+--t-tiny:11px;--t-small:13px;--t-note:14px;--t-body:16px;--t-head:18px;--t-name:21px;--t-title:28px;--t-region:38px;
+--r-small:6px;--r-control:8px;--r-card:14px;--r-region:28px;--r-full:999px;
+--fast:.15s;--move:.3s;--ease:cubic-bezier(.2,.8,.2,1);--z-line:1;--z-tile:2;--z-tag:3;--z-front:4;--z-tools:5;--lift:0 1px 2px rgb(0 0 0/.12),0 4px 14px rgb(0 0 0/.1);--hit:36px}
+@media(pointer:coarse){:root{--hit:44px}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]:not([hidden=until-found]){display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 430px;height:100dvh;overflow:hidden}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--t-body)/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 430px;height:100dvh;overflow:hidden}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:start;cursor:pointer}
 a{color:inherit}
 :focus-visible{outline:3px solid var(--sel);outline-offset:2px}
+::selection{background:var(--sel);color:var(--bg)}
+
+/* ---------- pieces used everywhere ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:var(--hit);padding:0 12px;border:1px solid var(--line);border-radius:var(--r-control);background:var(--card);color:var(--ink);font-size:var(--t-note);font-weight:600;line-height:1.2;text-decoration:none;white-space:nowrap;transition:background var(--fast)}
+.btn:hover{background:var(--hover)}.btn:active{background:var(--line)}.btn:disabled{opacity:.35;cursor:default;background:var(--card)}
+.btn.square{width:var(--hit);padding:0;flex:none}
+.btn.bare{border-color:transparent;background:none}.btn.bare:hover{background:var(--hover)}
+.btn.small{min-height:28px;padding:0 9px;margin:6px 6px 0 0;border-radius:var(--r-small);font-size:var(--t-small);font-weight:400}
+.toolbar{position:absolute;z-index:var(--z-tools);display:flex;gap:2px;padding:4px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--card);box-shadow:var(--lift);cursor:default}
+.toolbar .btn{border-color:transparent}
+.icon{display:block;flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+/* How much of an area has been read: dashed and empty, striped, or solid */
+.fill{border:var(--edge,2px) dashed var(--mute);background:var(--bg)}
+.fill.done{border-style:solid;border-color:var(--c);background:var(--c)}
+.fill.half{border-style:solid;border-color:var(--c);background:repeating-linear-gradient(115deg,var(--c) 0 var(--stripe,4px),transparent var(--stripe,4px) calc(2*var(--stripe,4px))),var(--bg)}
+/* The group an area is in */
+.hue{display:inline-block;flex:none;width:10px;height:10px;border-radius:var(--r-full);background:var(--g);box-shadow:0 0 0 1.5px var(--bg)}
 
 /* Search and panel come first in the document, so the keyboard meets them before the map */
 #find{grid-area:1/2;border-inline-start:1px solid var(--line);padding:16px 22px 14px;border-bottom:1px solid var(--line)}
 #find label{display:block;font-weight:650;margin-bottom:6px}
-#q{width:100%;font:inherit;line-height:1.3;padding:10px 12px;border:1px solid var(--mute);border-radius:8px;background:var(--card);color:inherit}
+#q{width:100%;font:inherit;line-height:1.3;padding:10px 12px;border:1px solid var(--mute);border-radius:var(--r-control);background:var(--card);color:inherit}
 #q::placeholder{color:var(--mute);opacity:1}
 #side{grid-area:2/2;overflow-y:auto;border-inline-start:1px solid var(--line);padding:14px 22px 48px;overscroll-behavior:contain}
-#side h1{font-size:28px;line-height:1.12;margin:8px 0 10px;text-wrap:balance;overflow-wrap:anywhere}#side h1:focus{outline:0}
-#side h2{font-size:18px;margin:26px 0 6px}#side h3{font-size:16px;margin:16px 0 2px}
-#side p{margin:0 0 10px}.mute{color:var(--mute);font-size:14px}
-.back{padding:8px 0;color:var(--mute);min-height:40px}
+#side h1{font-size:var(--t-title);line-height:1.12;margin:8px 0 10px;text-wrap:balance;overflow-wrap:anywhere}#side h1:focus{outline:0}
+#side h2{font-size:var(--t-head);margin:26px 0 6px}#side h3{font-size:var(--t-body);margin:16px 0 2px}
+#side p{margin:0 0 10px}.mute{color:var(--mute);font-size:var(--t-note)}
+.back{margin-inline-start:-12px;color:var(--mute)}
 .row{display:block;width:100%;padding:11px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 a.row:hover b{text-decoration:underline}
 .row .mute{display:block;margin-top:2px}.row b{font-weight:650;overflow-wrap:anywhere}
-.num{display:inline-block;background:var(--ink);color:var(--bg);border-radius:12px;min-width:24px;padding:0 7px;text-align:center;font-size:13px;font-weight:700;margin-inline-end:8px}
+.num{display:inline-block;background:var(--ink);color:var(--bg);border-radius:var(--r-card);min-width:24px;padding:0 7px;text-align:center;font-size:var(--t-small);font-weight:700;margin-inline-end:8px}
 .rule{border-bottom:1px solid var(--line)}.rule .row{border:0}
-.tag{font-size:13px;color:var(--mute);display:block}.tag b{color:var(--ink);font-weight:700}.tag b.fresh{color:var(--green)}
-.ev{font-size:14px;color:var(--mute);padding:0 0 12px;overflow-wrap:anywhere}.ev[hidden]{padding:0}.ev>div{margin-top:4px}.ev code{color:var(--ink);font-size:13px}
-.small{display:inline-block;border:1px solid var(--mute);border-radius:6px;padding:2px 9px;margin:6px 6px 0 0;font-size:13px;color:var(--ink);text-decoration:none}
-.small:hover{background:var(--ink);color:var(--bg)}
-.decide{background:var(--tint);border:2px solid var(--green);border-radius:8px;padding:10px 12px;margin:10px 0}
+.tag{font-size:var(--t-small);color:var(--mute);display:block}.tag b{color:var(--ink);font-weight:700}.tag b.fresh{color:var(--green)}
+.ev{font-size:var(--t-note);color:var(--mute);padding:0 0 12px;overflow-wrap:anywhere}.ev[hidden]{padding:0}.ev>div{margin-top:4px}.ev code{color:var(--ink);font-size:var(--t-small)}
+.decide{background:var(--tint);border:2px solid var(--green);border-radius:var(--r-control);padding:10px 12px;margin:10px 0}
 details>summary{cursor:pointer;padding:10px 0;border-bottom:1px solid var(--line);font-weight:650}
-.unread{border:2px dashed var(--mute);border-radius:8px;padding:10px 12px;margin-top:18px;font-size:14px}
-.key{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;margin:12px 0}.key span::before{content:"";display:inline-block;width:18px;height:14px;border-radius:4px;margin-inline-end:6px;vertical-align:-2px;background:var(--c)}
-.key .h::before{background:repeating-linear-gradient(115deg,var(--c) 0 4px,transparent 4px 7px);box-shadow:inset 0 0 0 1px var(--c)}.key .n::before{background:none;border:2px dashed var(--mute)}
+.unread{border:2px dashed var(--mute);border-radius:var(--r-control);padding:10px 12px;margin-top:18px;font-size:var(--t-note)}
+.key{display:flex;gap:16px;flex-wrap:wrap;font-size:var(--t-note);margin:12px 0}.key span{display:flex;align-items:center;gap:6px}.key .fill{width:18px;height:14px;border-radius:calc(var(--r-small)/2)}
 
 #map{grid-area:1/1/3/2;position:relative;overflow:hidden;overflow:clip;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #map:focus-visible{outline-offset:-3px}
 #map.drag{cursor:grabbing}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;display:grid;gap:150px}
-.region{position:relative;border-radius:28px;padding:30px;border:max(4px,calc(var(--k,1)*1.5px)) dashed var(--mute);min-height:600px;align-self:start;background:var(--bg)}
-.region.done,.region.half{border:0}
-.region.half{background:repeating-linear-gradient(115deg,var(--c) 0 46px,transparent 46px 92px),var(--bg);box-shadow:inset 0 0 0 4px var(--c)}
-.region.done{background:var(--c)}
+.region{position:relative;--edge:max(4px,calc(var(--k,1)*1.5px));--stripe:46px;border-radius:var(--r-region);padding:28px;min-height:600px;align-self:start}
 .region.lit{outline:max(6px,calc(var(--k,1)*4px)) solid var(--sel);outline-offset:max(4px,calc(var(--k,1)*2px))}
-.near{transition:opacity .2s}.far .near{opacity:0;visibility:hidden}
+.near{transition:opacity var(--fast)}.far .near{opacity:0;visibility:hidden}
 /* Seen whole, a block shows its name and what is unsettled in it, at a size that does not depend on the zoom */
 .over{position:absolute;inset:0;display:none;padding:calc(var(--k)*12px);font-size:calc(var(--k)*13px);line-height:1.35;width:100%;overflow:hidden}
 .far .over{display:flex;flex-direction:column;justify-content:flex-start}
@@ -58,22 +76,22 @@ details>summary{cursor:pointer;padding:10px 0;border-bottom:1px solid var(--line
 .over i{display:block;font-style:normal;margin-top:.5em;font-weight:650}.over .t{display:block}.over>[hidden],.over .short{display:none}
 .region.half .over>*{background:var(--bg);align-self:flex-start;padding:0 .3em}
 .narrow .over{padding:calc(var(--k)*8px) calc(var(--k)*6px);font-size:calc(var(--k)*11.5px)}.narrow .over .t,.narrow .over .sum,.narrow .over .long{display:none}.narrow .over .short{display:block}.narrow .over i{margin:0}.narrow .over b{overflow-wrap:normal;hyphens:none;font-size:1.1em;letter-spacing:-.01em}.tiny .over .short{display:none}
-.region h2{font-size:38px;line-height:1.1;margin:0 0 4px}
-.region.half .near>.sub{background:var(--card);border-radius:12px;padding:8px 12px}
-.region .sub{margin:0 0 20px;font-size:18px}
+.region h2{font-size:var(--t-region);line-height:1.1;margin:0 0 4px}
+.region.half .near>.sub{background:var(--card);border-radius:var(--r-card);padding:8px 12px}
+.region .sub{margin:0 0 20px;font-size:var(--t-head)}
 .cards{display:flex;flex-wrap:wrap;gap:20px;margin-bottom:22px}
-.card{background:var(--card);border-radius:16px;padding:14px;flex:1 1 auto}
-.card h3{font-size:21px;margin:0;line-height:1.2}
+.card{background:var(--card);border-radius:var(--r-card);padding:14px;flex:1 1 auto}
+.card h3{font-size:var(--t-name);margin:0;line-height:1.2}
 .card svg{display:block;margin:6px auto 0}
-.box{background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:20px}
-.box h3{font-size:18px;margin:0 0 8px}
+.box{background:var(--card);border-radius:var(--r-card);padding:14px 16px;margin-bottom:20px}
+.box h3{font-size:var(--t-head);margin:0 0 8px}
 .evs{columns:2;column-gap:24px}
-.evs button{display:block;width:100%;break-inside:avoid;padding:5px 0;font-size:16px;line-height:1.35}
-.evs button:hover,.chips button:hover,.lnk:hover{text-decoration:underline}
-.more{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.more p{margin:0 0 8px;font-size:15px;color:var(--mute)}.more .chips button{font-size:15px}
+.evs button{display:block;width:100%;break-inside:avoid;padding:5px 0;font-size:var(--t-body);line-height:1.35}
+.evs button:hover,.chip:hover,.lnk:hover{text-decoration:underline}
+.more{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.more p{margin:0 0 8px;font-size:var(--t-note);color:var(--mute)}.more .chip{font-size:var(--t-note)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{background:var(--card);border:1px solid var(--mute);border-radius:20px;padding:4px 14px;font-size:17px}
-svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
+.chip{background:var(--card);border:1px solid var(--mute);border-radius:var(--r-full);padding:4px 14px;font-size:var(--t-body)}
+svg text{fill:var(--ink);font-size:var(--t-note);text-anchor:middle}
 .st{cursor:pointer}.st rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}.st:hover rect{stroke-width:3}.st.lit rect{fill:var(--sel)}.st.lit text{fill:var(--bg)}
 .dot{fill:var(--ink)}.ring{fill:var(--bg);stroke:var(--ink);stroke-width:1.5}
 .edge{fill:none;stroke:var(--mute);stroke-width:1.5}.edge.fresh{stroke:var(--green);stroke-width:3}.edge.lit{stroke:var(--ink);stroke-width:3.5}
@@ -86,48 +104,43 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
 .join{position:absolute;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);border-radius:calc(var(--k)*16px);font-size:calc(var(--k)*13px);font-weight:700;line-height:1.2;padding:calc(var(--k)*4px) calc(var(--k)*8.5px);text-align:center;white-space:nowrap}
 .join::after{content:"";position:absolute;inset:calc(var(--k)*-9px)}
 .narrow .join{font-size:calc(var(--k)*11px);padding:calc(var(--k)*2px) calc(var(--k)*6px)}
-#map:not(.far) .join{font-size:16px;padding:7px 10px;border-radius:14px}
+#map:not(.far) .join{font-size:var(--t-body);padding:7px 10px;border-radius:var(--r-card)}
 /* With many links, only those of the region pointed at or open are drawn */
 .quiet #wires path:not(.lit,.here),.quiet .join:not(.lit,.here){display:none}
-#atlas{position:absolute;inset:0;background:var(--bg);overflow:hidden;cursor:default;font-size:12.5px}
+#atlas{position:absolute;inset:0;background:var(--bg);overflow:hidden;cursor:default;font-size:var(--t-small)}
 #atlas.still *{transition:none!important}
-#spokes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#spokes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:var(--z-line);transition:opacity var(--move)}
 #spokes path{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:.75}
 #spokes path.lit{stroke-width:3;opacity:1}
-#spokes path.rope{stroke:var(--mute);opacity:.3;transition:opacity .15s}#spokes path.rope.lit{stroke:var(--ink);opacity:.95}#spokes path.rope.dull{opacity:.08}
-#atlas .grp{position:absolute;left:0;top:0;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);transition:transform .45s,opacity .3s}
-#atlas .grp.lit{border-color:var(--ink)}
-#atlas .grp b{position:absolute;left:12px;top:8px;font-size:14px;white-space:nowrap}
-#atlas .grp b::before,#atlas .gtag::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--g);margin-inline-end:6px}
-#atlas .grp small{position:absolute;right:12px;top:9px;color:var(--mute);font-size:12.5px}#atlas .grp small.n{color:var(--ink);font-weight:700}
-#atlas .gtag{position:absolute;left:0;top:0;z-index:3;font-weight:700;font-size:13px;white-space:nowrap;background:var(--bg);padding:0 5px;border-radius:5px;transition:opacity .3s}
-#atlas .spot{position:absolute;left:0;top:0;z-index:2;font:inherit;font-weight:600;line-height:1.15;text-align:start;color:var(--ink);padding:2px 8px 2px 10px;border-radius:8px;border:1.5px dashed var(--mute);border-left:6px solid var(--g);background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:4px;overflow:hidden;transition:transform .45s,opacity .3s}
-#atlas .spot.done,#atlas .spot.half{border-style:solid;border-color:var(--c);border-left-color:var(--g);background:var(--c)}
-#atlas .spot.half{background:repeating-linear-gradient(115deg,var(--c) 0 12px,transparent 12px 24px),var(--bg)}
-#atlas.sm .spot{font-size:11.5px}
-#atlas .spot.mid{font-size:17px;outline:3px solid var(--sel);outline-offset:3px;z-index:4}
-#atlas .spot i{font-style:normal;font-weight:700;font-size:15px;flex:none}
-#atlas .gone{opacity:0;pointer-events:none}
-#atlas .spot.lit{outline:3px solid var(--sel);outline-offset:2px}
-#spokes{transition:opacity .3s}
+#spokes .rope{stroke:var(--mute);opacity:.3;transition:opacity var(--fast)}#spokes .rope.lit{stroke:var(--ink);opacity:.95}#spokes .rope.dull{opacity:.08}
+.grp,.spot,.gtag{position:absolute;left:0;top:0;transition:transform var(--move) var(--ease),opacity var(--move)}
+.grp{border:1.5px solid var(--line);border-radius:var(--r-card);background:var(--bg)}.grp.lit{border-color:var(--ink)}
+.grp b,.gtag{display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:700}
+.grp b{position:absolute;left:12px;top:8px;font-size:var(--t-note)}
+.grp small{position:absolute;right:12px;top:9px;color:var(--mute);font-size:var(--t-small);font-variant-numeric:tabular-nums}.grp small.n{color:var(--ink);font-weight:700}
+.gtag{z-index:var(--z-tag);font-size:var(--t-small);background:var(--bg);padding:0 5px;border-radius:var(--r-small);transition:opacity var(--move)}
+.spot{--edge:1.5px;--stripe:12px;z-index:var(--z-tile);display:flex;align-items:center;gap:6px;padding:2px 7px;border-radius:var(--r-control);overflow:hidden;color:var(--ink);font-weight:600;line-height:1.15}
+.spot>span:not(.hue){flex:1}
+.spot:hover:not(.mid){outline:2px solid var(--mute);outline-offset:1px}
+.spot.lit{outline:3px solid var(--sel);outline-offset:2px}
+.spot.mid{font-size:var(--t-head);outline:3px solid var(--sel);outline-offset:3px;z-index:var(--z-front)}
+.gone{opacity:0;pointer-events:none}
+#atlas.sm .spot:not(.mid){font-size:var(--t-tiny)}
 #atlas.rim,#atlas.landing{background:transparent;pointer-events:none}
-#atlas.rim .spot{pointer-events:auto;font-size:11px;box-shadow:0 0 0 2px var(--bg)}
-#atlas.rim .spot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atlas.rim .spot{pointer-events:auto;font-size:var(--t-tiny);box-shadow:0 0 0 2px var(--bg)}
+#atlas.rim .spot>span:not(.hue){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #atlas.rim .spot.gone{pointer-events:none;transition:none}#atlas.rim .gtag{transition:none}
 #atlas.landing .spot.mid,#atlas.landing #spokes{opacity:0}
-#cloak{position:absolute;left:0;top:0;border:2px dashed var(--mute);background:var(--bg);pointer-events:none}
-#cloak.done{background:var(--c);border:0}
-#cloak.half{border:0;box-shadow:inset 0 0 0 4px var(--c)}
-#world.back{transition:opacity .22s}
+#cloak{--stripe:46px;position:absolute;left:0;top:0;pointer-events:none}
+#world.back{transition:opacity var(--fast)}
 .solo .region:not(.here){visibility:hidden;pointer-events:none}.solo #wires path:not(.here),.solo .join:not(.here){display:none}
-#ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:8px}#ctl button:disabled{opacity:.35;cursor:default}
-#ctl button{background:var(--ink);color:var(--bg);border-radius:12px;min-width:44px;height:44px;padding:0 14px;font-weight:600;text-align:center}
+#ctl{right:14px;bottom:14px}
 
 @media(max-width:820px){
   body{grid-template:auto 40dvh minmax(0,1fr)/minmax(0,1fr)}
-  #find{grid-area:1/1;border-inline-start:0;padding:10px 16px}#find label{font-size:14px;margin-bottom:4px}
-  #map{grid-area:2/1}#side{grid-area:3/1;border-inline-start:0;border-top:1px solid var(--line);padding:8px 16px 40px}#side h1{font-size:24px}
-  #ctl{right:8px;bottom:8px}#ctl button{padding:0 12px}
+  #find{grid-area:1/1;border-inline-start:0;padding:10px 16px}#find label{font-size:var(--t-note);margin-bottom:4px}
+  #map{grid-area:2/1}#side{grid-area:3/1;border-inline-start:0;border-top:1px solid var(--line);padding:8px 16px 40px}#side h1{font-size:var(--t-name)}
+  #ctl{right:8px;bottom:8px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
@@ -135,7 +148,7 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
 <body>
 <form id="find" role="search"><label for="q">What are you about to change?</label><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="File, thing, state, rule or word"></form>
 <main id="side"></main>
-<div id="map" class="far" tabindex="0" role="region" aria-label="Map. Arrow keys move it, plus and minus zoom, 0 shows it whole."><div id="world"></div><div id="cloak" hidden></div><div id="atlas" hidden><svg id="spokes" aria-hidden="true"></svg></div><div id="ctl"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole map</button></div></div>
+<div id="map" class="far" tabindex="0" role="region" aria-label="Map. Arrow keys move it, plus and minus zoom, 0 shows it whole."><div id="world"></div><div id="cloak" hidden></div><div id="atlas" hidden><svg id="spokes" aria-hidden="true"></svg></div><div id="ctl" class="toolbar" role="toolbar" aria-label="Zoom"></div></div>
 <script>
 {
 const DATA = null;
@@ -153,6 +166,15 @@ function build(node, attributes, children) {
 }
 const h = (tag, attributes = {}, ...children) => build(document.createElement(tag), attributes, children);
 const s = (tag, attributes = {}, ...children) => build(document.createElementNS('http://www.w3.org/2000/svg', tag), attributes, children);
+/** The signs on controls, drawn on a 16 by 16 square with one weight of line. */
+const ICONS = {
+  minus: 'M3.5 8h9', plus: 'M3.5 8h9M8 3.5v9', left: 'M13 8H3M7 4L3 8l4 4', right: 'M3 8h10M9 4l4 4-4 4', both: 'M2 8h12M5 5L2 8l3 3M11 5l3 3-3 3',
+};
+const icon = (name) => s('svg', { class: 'icon', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] }));
+/** A control: a sign, words, or both. One without words is named for a screen reader and on hover. */
+const button = ({ sign, text, label, kind = '', on, ...rest }) => h('button', { type: 'button', class: ['btn', !text && 'square', kind].filter(Boolean).join(' '), 'aria-label': label, title: text ? null : label, on, ...rest }, sign && icon(sign), text);
+/** The class that shows how much of a region has been read. */
+const readClass = (region) => region.area ? 'done' : region.partial ? 'half' : '';
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const group = (list, keyOf) => list.reduce((groups, item) => groups.set(keyOf(item), [...(groups.get(keyOf(item)) ?? []), item]), new Map());
 const list = (value) => [value ?? []].flat();
@@ -304,7 +326,7 @@ function undrawn(thing) {
   const rest = only ? movesOf(thing.name).filter(({ item }) => !only.includes(`${item.from}>${item.to}`)) : [];
   if (!rest.length) return null;
   return h('div', { class: 'more' }, h('p', {}, 'Not drawn: moves that jump or start from many places'),
-    h('div', { class: 'chips' }, [...group(rest, ({ event }) => event)].map(([event, moves]) => h('button', { on: () => go(TO.group(event, thing.name)) }, `${event.when} (${moves.length})`))));
+    h('div', { class: 'chips' }, [...group(rest, ({ event }) => event)].map(([event, moves]) => h('button', { class: 'chip', on: () => go(TO.group(event, thing.name)) }, `${event.when} (${moves.length})`))));
 }
 
 /* ---------- the map ---------- */
@@ -336,11 +358,11 @@ for (const region of DATA.regions) {
   const near = h('div', { class: 'near' }, h('h2', {}, region.name), h('p', { class: 'sub' }, [region.summary, region.trust?.line, region.age].filter(Boolean).join(' · ')),
     things.length > 0 && h('div', { class: 'cards' }, things.map((thing) => thing.card = h('div', { class: 'card' }, h('h3', {}, h('button', { class: 'lnk', on: () => go(TO.thing(thing.name)) }, thing.name)), diagram(thing), undrawn(thing)))),
     area && h('div', { class: 'box' }, h('h3', {}, 'What happens here'), h('div', { class: 'evs' }, EVENTS.filter((event) => event.key === region.area).map((event) => h('button', { on: () => go(TO.event(event)) }, event.when)))),
-    h('div', { class: 'chips' }, wordsOf(region).map((term) => h('button', { on: () => go(TO.thing(term.n)) }, term.n))));
+    h('div', { class: 'chips' }, wordsOf(region).map((term) => h('button', { class: 'chip', on: () => go(TO.thing(term.n)) }, term.n))));
   const over = h('button', { class: 'over', 'aria-label': `Open ${region.name}`, on: () => go(TO.region(region)) }, h('b', {}, region.name), h('span', { class: 'sum' }, region.summary),
     (things.length ? things.map((thing) => thing.name) : wordsOf(region).slice(0, 5).map((term) => term.n)).map((name) => h('span', { class: 't' }, name)),
     region.trust && [h('i', { class: 'long' }, region.trust.line), h('i', { class: 'short' }, region.trust.short)], region.age && h('span', { class: 't' }, region.age), changed > 0 && h('span', { class: 't' }, `${changed} changed lately`));
-  region.el = h('section', { class: `region${area ? ' done' : region.partial ? ' half' : ''}`, 'aria-label': region.name, style: `grid-area:${region.id}` }, near, over);
+  region.el = h('section', { class: `region fill ${readClass(region)}`, 'aria-label': region.name, style: `grid-area:${region.id}` }, near, over);
   region.el.addEventListener('pointerenter', () => showLinks(region.id));
   region.el.addEventListener('pointerleave', () => showLinks(null));
   world.append(region.el);
@@ -419,8 +441,8 @@ function showLinks(pointedAt) {
 
 /* ---------- the groups view: the whole map as groups of areas, and one area with what it meets around it ---------- */
 const atlas = $('atlas'), spokes = $('spokes');
-const HUES = ['light-dark(#1f4e9c,#8ab4ff)', 'light-dark(#b3261e,#ff9a8f)', 'light-dark(#6a3fa0,#c9a6ff)', 'light-dark(#3d3d3d,#bdbdbd)', 'light-dark(#8a5a00,#f0c060)', 'light-dark(#00695c,#5fd4c4)', 'light-dark(#a3006b,#ff8fd0)', 'light-dark(#005f8a,#7fd0f5)'];
-const GROUPS = (DATA.groups ?? []).map((group, n) => ({ ...group, n, hue: HUES[n % HUES.length] }));
+const HUES = 8; // The group colours the style sheet names.
+const GROUPS = (DATA.groups ?? []).map((group, n) => ({ ...group, n, hue: `var(--hue-${n % HUES + 1})` }));
 const groupOf = (id) => GROUPS.find((group) => group.regions.includes(id));
 /** The pane needs this much room for the groups view; a smaller one keeps the blocks. */
 const ROOM = { w: 900, h: 720 };
@@ -431,9 +453,9 @@ const cloak = $('cloak');
 const roomy = () => GROUPS.length > 0 && map.clientWidth >= ROOM.w && map.clientHeight >= ROOM.h;
 /** One step of zoom between the groups, one region among what it meets, and inside a region. `true` tells a gesture it has had its step. */
 const step = (address) => { go(address); return true; };
-for (const group of GROUPS) atlas.append(group.el = h('div', { class: 'grp', style: `--g:${group.hue}` }, h('b', {}, group.name), h('small')), group.tag = h('div', { class: 'gtag gone', style: `--g:${group.hue}` }, group.name));
+for (const group of GROUPS) atlas.append(group.el = h('div', { class: 'grp', style: `--g:${group.hue}` }, h('b', {}, h('span', { class: 'hue' }), group.name), h('small')), group.tag = h('div', { class: 'gtag gone', style: `--g:${group.hue}` }, h('span', { class: 'hue' }), group.name));
 for (const region of GROUPS.length ? DATA.regions : []) {
-  region.spot = h('button', { class: `spot${region.area ? ' done' : region.partial ? ' half' : ''}`, style: `--g:${groupOf(region.id).hue}`, on: () => go(face?.mode === 'rim' || (face?.mode === 'hub' && face.region === region) ? TO.region(region) : TO.around(region)) }, h('span', {}, region.name), h('i', { 'aria-hidden': 'true' }));
+  region.spot = h('button', { class: `spot fill ${readClass(region)}`, style: `--g:${groupOf(region.id).hue}`, on: () => go(face?.mode === 'rim' || (face?.mode === 'hub' && face.region === region) ? TO.region(region) : TO.around(region)) }, h('span', { class: 'hue' }), h('span', {}, region.name));
   region.spot.addEventListener('pointerenter', () => region.spoke?.classList.add('lit'));
   region.spot.addEventListener('pointerleave', () => region.spoke?.classList.remove('lit'));
   atlas.append(region.spot);
@@ -484,7 +506,17 @@ function spread(boxes, W, H, gap = 14) {
   }
   return null;
 }
-/** The groups as boxes that hug their areas, on a ring, so that links between groups cross the empty middle. Tiles are as tall as leaves every box clear. */
+/** Boxes of one width stacked in as many columns as fit, each on the shortest so far; null when a column is taller than the pane. */
+function stacked(boxes, W, H, gap = 14) {
+  const wide = boxes[0].w, columns = Array.from({ length: Math.min(boxes.length, Math.floor((W - gap) / (wide + gap))) }, () => ({ high: 0, held: [] }));
+  if (!columns.length) return null;
+  for (const box of boxes) { const least = columns.reduce((a, b) => b.high < a.high ? b : a); least.held.push(box); least.high += box.h + gap; }
+  if (columns.some(({ high }) => high + gap > H)) return null;
+  const space = (W - columns.length * wide) / (columns.length + 1), placed = new Map();
+  columns.forEach(({ high, held }, c) => { let y = (H - high + gap) / 2; for (const box of held) { placed.set(box, { ...box, x: space + c * (wide + space), y }); y += box.h + gap; } });
+  return boxes.map((box) => placed.get(box));
+}
+/** The groups as boxes that hug their areas, on a ring, so that links between groups cross the empty middle; in columns where a ring does not fit. Tiles are as tall as leaves every box clear. */
 function ringOf(W, H) {
   const tw = Math.min(150, (W / 3 - 60) / 2), bw = 2 * tw + 32, high = (n, th) => 40 + Math.ceil(n / 2) * (th + 8);
   const ring = (th) => {
@@ -494,9 +526,10 @@ function ringOf(W, H) {
       return { x: W / 2 + Math.max(-rx, Math.min(rx, rx * Math.cos(a) * 1.1547)) - bw / 2, y: H / 2 + ry * Math.sin(a) - bh / 2, w: bw, h: bh };
     });
   };
-  let th = 36, boxes = spread(ring(th), W, H);
-  while (!boxes && th > 24) { th -= 2; boxes = spread(ring(th), W, H); }
-  boxes ??= ring(th);
+  const placed = (th) => { const start = ring(th); return spread(start, W, H) ?? stacked(start, W, H); };
+  let th = 36, boxes = placed(th);
+  while (!boxes && th > 24) { th -= 2; boxes = placed(th); }
+  boxes ??= ring(th); // More than the pane can hold: page-check says so.
   const at = Object.fromEntries(GROUPS.flatMap((group, i) => group.regions.map((id, n) => [id, { x: boxes[i].x + 12 + (n % 2) * (tw + 8), y: boxes[i].y + 36 + Math.floor(n / 2) * (th + 8), w: tw, h: th }])));
   return { at, boxes };
 }
@@ -568,7 +601,8 @@ function drawAtlas() {
     spot.classList.toggle('mid', region === focus);
     spot.classList.toggle('gone', !seen);
     spot.inert = !seen;
-    spot.lastChild.textContent = way ? (way.out && way.in ? '↔' : way.out ? '→' : '←') : '';
+    spot.querySelector('.icon')?.remove();
+    if (way) spot.append(icon(way.out && way.in ? 'both' : way.out ? 'right' : 'left'));
     spot.setAttribute('aria-label', region === focus ? `Open ${region.name}` : way ? `${region.name}, linked to ${focus.name}: ${mode === 'rim' ? 'open it instead' : 'put it in the middle'}` : `${region.name}: show what it meets`);
     spot.title = region === focus ? `Open ${region.name}` : way ? [region.name, ...[way.out, way.in].filter(Boolean).map((link) => link.why).filter(Boolean)].join('\n') : region.summary;
     // A long name shrinks until it fits its tile, down to a size still read with ease. Round the rim it is cut short instead.
@@ -602,8 +636,7 @@ function morph(region, from, to) {
   world.style.opacity = 0;
   if (calm.matches || !from) { requestAnimationFrame(endMorph); return; }
   const shape = ({ x, y, w, h: high, r = 8 }) => ({ transform: `translate(${x}px,${y}px)`, width: `${w}px`, height: `${high}px`, borderRadius: `${r}px` });
-  cloak.className = ['done', 'half'].filter((kind) => region.el.classList.contains(kind)).join(' ');
-  cloak.style.setProperty('--c', getComputedStyle(region.el).getPropertyValue('--c'));
+  cloak.className = `fill ${readClass(region)}`;
   cloak.hidden = false;
   morphing = cloak.animate([shape(from), shape(to)], { duration: 500, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
   morphing.onfinish = () => {
@@ -738,14 +771,12 @@ function look(next = target, now = false) {
 }
 const sameTarget = (a, b) => a?.thing === b?.thing && String(a?.regions?.map(({ id }) => id)) === String(b?.regions?.map(({ id }) => id));
 
-$('in').onclick = () => zoom(1.6);
-$('out').onclick = () => zoom(1 / 1.6);
 /** Out to everything: all the groups, or the blocks where the pane has no room for groups. */
 function wholeMap() {
   if (location.hash.length > 1) go('');
   if (!face) look(null);
 }
-$('all').onclick = wholeMap;
+$('ctl').append(button({ sign: 'minus', label: 'Zoom out', id: 'out', on: () => zoom(1 / 1.6) }), button({ sign: 'plus', label: 'Zoom in', id: 'in', on: () => zoom(1.6) }), button({ text: 'Whole map', id: 'all', on: wholeMap }));
 // One gesture takes one step: a wheel or pinch that has stepped between views is ignored until it pauses, its coasting included.
 let spent = false, wheeled = 0;
 map.addEventListener('wheel', (e) => {
@@ -780,12 +811,12 @@ const row = (address, title, sub, number) => h('a', { class: 'row', href: addres
 const eventRow = (event, sub = `By ${event.who}`) => row(TO.event(event), event.when, sub);
 function copyButton(text, name) {
   if (!navigator.clipboard) return null;
-  const button = h('button', { class: 'small', on: async () => {
+  const copy = button({ text: name, kind: 'small', on: async () => {
     const done = await navigator.clipboard.writeText(text()).then(() => true, () => false);
-    button.textContent = done ? 'Copied' : 'Could not copy';
-    setTimeout(() => { button.textContent = name; }, 1600);
-  } }, name);
-  return button;
+    copy.textContent = done ? 'Copied' : 'Could not copy';
+    setTimeout(() => { copy.textContent = name; }, 1600);
+  } });
+  return copy;
 }
 const linkTo = (address) => () => location.href.split('#')[0] + address;
 /** Where one statement comes from and what it hangs together with. */
@@ -802,7 +833,7 @@ function evidenceOf(entry) {
     rules('Follows from', (item.follows ?? []).map((id) => `${key}:${id}`).filter((ref) => ENTRIES.has(ref))), rules('What follows from it:', followers.map(({ ref }) => ref)),
     FRESH.has(entry.ref) && h('div', {}, 'Changed in ', h('a', { href: TO.change(FRESH.get(entry.ref)) }, DATA.changes[FRESH.get(entry.ref)].title || DATA.changes[FRESH.get(entry.ref)].to)),
     copyButton(linkTo(TO.rule(entry.ref)), 'Copy link'), first && copyButton(() => first.file + (first.lines ? `:${first.lines}` : ''), 'Copy path'),
-    first && DATA.source && h('a', { class: 'small', href: DATA.source.replace('{file}', first.file).replace('{line}', String(first.lines ?? 1).split('-')[0]), target: '_blank', rel: 'noopener' }, 'Open source'),
+    first && DATA.source && h('a', { class: 'btn small', href: DATA.source.replace('{file}', first.file).replace('{line}', String(first.lines ?? 1).split('-')[0]), target: '_blank', rel: 'noopener' }, 'Open source'),
   ];
 }
 function ruleRow(entry, { open = false, lead = null } = {}) {
@@ -857,7 +888,7 @@ function search(text) {
 /** The first rows of a list, and a button for the rest, so none is ever out of reach. */
 function firstOf(rows, limit = 8) {
   if (rows.length <= limit + 2) return rows;
-  const more = h('button', { class: 'small', on: () => { more.after(...rows.slice(limit)); rows[limit].querySelector('button,a')?.focus(); rows[limit].focus?.(); more.remove(); } }, `Show all ${rows.length}`);
+  const more = button({ text: `Show all ${rows.length}`, kind: 'small', on: () => { more.after(...rows.slice(limit)); rows[limit].querySelector('button,a')?.focus(); rows[limit].focus?.(); more.remove(); } });
   return [...rows.slice(0, limit), more];
 }
 function insideArea(text) {
@@ -873,7 +904,7 @@ function homeView() {
   const progress = `${read} of ${OWN.length} areas have been read from the code`;
   return { title: DATA.headline || progress, content: [
     DATA.headline && h('p', {}, `${progress}.`),
-    h('div', { class: 'key' }, h('span', {}, 'Described'), DATA.regions.some((region) => region.partial) && h('span', { class: 'h' }, 'Partly'), h('span', { class: 'n' }, 'Only named')),
+    h('div', { class: 'key' }, [['done', 'Described'], DATA.regions.some((region) => region.partial) && ['half', 'Partly'], ['', 'Only named']].filter(Boolean).map(([kind, text]) => h('span', {}, h('i', { class: `fill ${kind}` }), text))),
     LINKS.length > 12 && h('p', { class: 'mute' }, 'Point at an area, or open it, to see its links.'),
     section('Worth a look', DATA.findings.map((finding, n) => row(TO.finding(n), finding.text))),
     section('Changed lately', DATA.changes.slice(0, 5).map((change, n) => row(TO.change(n), change.title || change.to, [DATA.areas[change.key].area, change.date ?? change.to, plural(change.signals.filter((signal) => signal.decide).length, 'decision')].join(' · ')))),
@@ -1078,7 +1109,7 @@ function light(shown) {
 function render({ typing = false, first = false } = {}) {
   const shown = viewAt(location.hash), isHome = location.hash.length < 2, title = h('h1', { tabindex: -1 }, shown.title);
   if (!typing) query.value = shown.query ?? '';
-  side.replaceChildren(...[!isHome && !typing && h('button', { class: 'back', on: back }, '← Back'), title, shown.content].flat(9).filter(Boolean));
+  side.replaceChildren(...[!isHome && !typing && button({ sign: 'left', text: 'Back', kind: 'bare back', on: back }), title, shown.content].flat(9).filter(Boolean));
   document.title = isHome ? 'Domain map' : `${shown.title} · Domain map`;
   side.scrollTop = typing ? 0 : history.state?.top ?? 0;
   light(shown);
