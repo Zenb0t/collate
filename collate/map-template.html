@@ -163,8 +163,10 @@ svg text{fill:var(--ink);font-size:var(--t-note);text-anchor:middle}
   body{grid-template:auto 40dvh minmax(0,1fr)/minmax(0,1fr)}
   #find{grid-area:1/1;border-inline-start:0;padding:10px 16px}#find label{font-size:var(--t-note);margin-bottom:4px}
   #map{grid-area:2/1}#side{grid-area:3/1;border-inline-start:0;border-top:1px solid var(--line);padding:8px 16px 40px}#side h1{font-size:var(--t-name)}
-  #ctl{right:8px;bottom:8px}#edit{left:8px;top:8px;bottom:auto}
+  #ctl{right:8px;bottom:8px}#edit{left:8px;bottom:8px}
+  #reset{width:var(--hit);padding:0}#reset span{display:none}#all{padding:0 8px}
 }
+@media(max-width:355px){#edit{bottom:calc(var(--hit) + 26px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 </style>
 </head>
@@ -195,6 +197,7 @@ const ICONS = {
   minus: 'M3.5 8h9', plus: 'M3.5 8h9M8 3.5v9', left: 'M13 8H3M7 4L3 8l4 4', right: 'M3 8h10M9 4l4 4-4 4', both: 'M2 8h12M5 5L2 8l3 3M11 5l3 3-3 3',
   up: 'M8 13V3M4 7l4-4 4 4', down: 'M8 3v10M4 9l4 4 4-4', chevron: 'M4 6l4 4 4-4', grip: 'M6 3.5v.01M10 3.5v.01M6 8v.01M10 8v.01M6 12.5v.01M10 12.5v.01',
   undo: 'M6 3L2.5 6.5 6 10M3 6.5h6.5a4 4 0 010 8H7', redo: 'M10 3l3.5 3.5L10 10M13 6.5H6.5a4 4 0 000 8H9',
+  reset: 'M3 8a5 5 0 105-5H4M6.5 .5L4 3l2.5 2.5',
 };
 const icon = (name) => s('svg', { class: 'icon', viewBox: '0 0 16 16', 'aria-hidden': 'true' }, s('path', { d: ICONS[name] }));
 /** A control: a sign, words, or both. One without words is named for a screen reader and on hover. */
@@ -285,7 +288,7 @@ const keepPlace = () => history.replaceState({ depth, top: side.scrollTop }, '')
 
 /* ---------- the arrangement: what a reader moved, reordered or collapsed, over what the build worked out ---------- */
 const EVENTS_OF = (region) => `${region.id}/events`; // The name a region's list of events is collapsed by.
-const BUILT = { places: {}, order: DATA.order ?? {}, collapsed: DATA.collapsed ?? [] };
+const BUILT = { places: {}, order: {}, collapsed: [] };
 const SAVED = `collate:arrangement:${location.pathname}`;
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 /** A saved arrangement less whatever the map no longer has: a rebuilt map may have lost a thing or gained a state. */
@@ -331,8 +334,6 @@ function stepBack(from, onto, lead) {
 const undo = () => stepBack(past, future, 'Undone');
 const redo = () => stepBack(future, past, 'Done again');
 const reset = () => change(BUILT, 'Arrangement reset');
-/** The part of the arrangement that differs from the build, as keys for map.json. */
-const forMapJson = () => JSON.stringify(Object.fromEntries(Object.entries(arranged).filter(([key, value]) => !same(value, BUILT[key]))), null, 1);
 /** Takes an arrangement up: keeps it, and redraws what it changes. */
 function adopt(next) {
   const was = arranged;
@@ -355,7 +356,6 @@ function showArrangement() {
   for (const all of document.querySelectorAll('[data-fold-all]')) all.textContent = foldsOf(REGION[all.dataset.foldAll]).every(isFolded) ? 'Open all' : 'Collapse all';
   $('undo').disabled = past.length === 0; $('redo').disabled = future.length === 0;
   $('reset').disabled = same(arranged, BUILT);
-  if ($('copy')) $('copy').disabled = $('reset').disabled;
   $('edit').hidden = past.length + future.length === 0 && $('reset').disabled;
 }
 
@@ -580,15 +580,17 @@ const summaryOf = (region) => {
   if (region.area) return `${plural(RULES.filter((entry) => entry.key === region.area).length, 'rule')}, ${plural(MOVES.filter((entry) => entry.key === region.area).length, 'move')}`;
   return region.partial ? 'Mostly not described' : region.id === 'outside' ? 'Not ours to describe' : 'Not described yet';
 };
+/** The findings that name a thing or rest on one of its moves, by number. */
+const findingsOn = (name) => DATA.findings.flatMap((finding, n) => names(finding.text, name) || finding.ids.some((ref) => movesOf(name).some((entry) => entry.ref === ref)) ? [n] : []);
 const wordsOf = (region) => DATA.terms[region.name] ?? [];
 
 /** The card of one thing: its graph, and a handle where there are others to put it among. */
 function thingCard(thing, movable) {
-  const moves = movesOf(thing.name), fresh = moves.filter(({ ref }) => FRESH.has(ref)).length;
+  const moves = movesOf(thing.name), fresh = moves.filter(({ ref }) => FRESH.has(ref)).length, findings = findingsOn(thing.name).length;
   const grip = movable && button({ sign: 'grip', kind: 'bare grip', label: `Move ${thing.name} among the others`, 'aria-describedby': 'how', on: () => go(TO.thing(thing.name)) });
   thing.card = card({
     key: thing.name, name: thing.name, title: h('button', { class: 'lnk', on: () => go(TO.thing(thing.name)) }, thing.name), grip,
-    gist: [plural(thing.states.length, 'state'), plural(moves.length, 'move'), fresh > 0 && `${fresh} changed lately`].filter(Boolean).join(' · '),
+    gist: [plural(thing.states.length, 'state'), plural(moves.length, 'move'), findings > 0 && `${findings} worth a look`, fresh > 0 && `${fresh} changed lately`].filter(Boolean).join(' · '),
   }, graph(thing), undrawn(thing));
   if (grip) { GRABS.set(grip, () => grabCard(thing)); NUDGES.set(grip, (x, y) => shiftCard(thing, x + y)); }
   return thing.card;
@@ -1028,10 +1030,10 @@ function wholeMap() {
   if (!face) look(null);
 }
 $('ctl').append(button({ sign: 'minus', label: 'Zoom out', id: 'out', on: () => zoom(1 / 1.6) }), button({ sign: 'plus', label: 'Zoom in', id: 'in', on: () => zoom(1.6) }), button({ text: 'Whole map', id: 'all', on: wholeMap }));
-$('edit').append(...[
+$('edit').append(
   button({ sign: 'undo', label: 'Undo', id: 'undo', on: undo }), button({ sign: 'redo', label: 'Redo', id: 'redo', on: redo }),
-  copyButton(forMapJson, 'Copy for map.json', { id: 'copy', kind: '' }), button({ text: 'Reset', id: 'reset', on: reset }),
-].filter(Boolean));
+  button({ sign: 'reset', text: h('span', {}, 'Reset layout'), label: 'Reset layout', id: 'reset', on: reset }),
+);
 // One gesture takes one step: a wheel or pinch that has stepped between views is ignored until it pauses, its coasting included.
 let spent = false, wheeled = 0;
 map.addEventListener('wheel', (e) => {
@@ -1116,9 +1118,9 @@ map.addEventListener('click', (e) => { if (dragged >= 6 && e.detail > 0) { e.sto
 const section = (title, rows) => rows.length ? [h('h2', {}, title), rows] : [];
 const row = (address, title, sub, number) => h('a', { class: 'row', href: address || '#' }, number && h('span', { class: 'num' }, String(number)), h('b', {}, title), sub && h('span', { class: 'mute' }, sub));
 const eventRow = (event, sub = `By ${event.who}`) => row(TO.event(event), event.when, sub);
-function copyButton(text, name, { kind = 'small', ...rest } = {}) {
+function copyButton(text, name) {
   if (!navigator.clipboard) return null;
-  const copy = button({ text: name, kind, ...rest, on: async () => {
+  const copy = button({ text: name, kind: 'small', on: async () => {
     const done = await navigator.clipboard.writeText(text()).then(() => true, () => false);
     copy.textContent = done ? 'Copied' : 'Could not copy';
     setTimeout(() => { copy.textContent = name; }, 1600);
@@ -1274,7 +1276,7 @@ function nameView(name) {
   if (!thing && !term && !region) return missingView(name);
   const moves = movesOf(name), rules = naming(name), links = DATA.connections.filter((link) => link.from === name || link.to === name);
   const spoken = new Set([...moves, ...rules].map(({ ref }) => ref));
-  const findings = DATA.findings.flatMap((finding, n) => names(finding.text, name) || finding.ids.some((ref) => moves.some((entry) => entry.ref === ref)) ? [row(TO.finding(n), finding.text)] : []);
+  const findings = findingsOn(name).map((n) => row(TO.finding(n), DATA.findings[n].text));
   return { title: name, look: thing ? { thing } : region && { regions: [region] }, region: region?.id, content: [
     h('p', {}, thing?.meaning ?? term?.d), term?.q && [h('h2', {}, 'Unsettled'), h('p', {}, term.q)],
     region && !thing && h('p', { class: 'mute' }, 'In ', h('a', { href: TO.region(region) }, region.name), isUnread(region) ? ', which has not been read yet.' : '.'),

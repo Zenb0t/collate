@@ -261,23 +261,6 @@ function problemsInGrid(key, laid) {
 }
 problems.push(...problemsInGrid("grid", chosen.grid), ...problemsInGrid("gridWide", gridWide));
 
-// How the cards inside a region are arranged: their order, and which start collapsed. The page's "Copy for map.json" writes both.
-const order = chosen.order ?? {}, collapsed = chosen.collapsed ?? [];
-const drawn = new Set(Object.values(areas).flatMap((area) => area.things.map((thing) => thing.name)));
-/** What is wrong with the arrangement: a shape the page cannot read, or a name the map does not have. */
-function problemsInArrangement() {
-  const isNames = (names) => Array.isArray(names) && names.every((name) => typeof name === "string");
-  if (typeof order !== "object" || Array.isArray(order) || !Object.values(order).every(isNames)) return ["order in map.json must give each region a list of things"];
-  if (!isNames(collapsed)) return ["collapsed in map.json must be a list of names"];
-  const lists = new Set(regions.filter((region) => region.area).map((region) => `${region.id}/events`));
-  return [
-    ...Object.keys(order).filter((id) => !regions.some((region) => region.id === id)).map((id) => `order in map.json names region ${id}, which does not exist`),
-    ...Object.values(order).flat().filter((name) => !drawn.has(name)).map((name) => `order in map.json names ${name}, which no area describes`),
-    ...collapsed.filter((name) => !drawn.has(name) && !lists.has(name)).map((name) => `collapsed in map.json names ${name}, which is neither a described thing nor "<region>/events"`),
-  ];
-}
-problems.push(...problemsInArrangement());
-
 if (regions.length === 0) problems.push("nothing to draw: no index.json and no area file");
 if (problems.length > 0) { for (const line of problems) console.error(`problem: ${line}`); process.exit(1); }
 
@@ -288,7 +271,7 @@ const known = [...(index.things ?? []), ...(index.outside ?? []), ...Object.valu
 const regionByName = Object.fromEntries(known.map((name) => [name, regionOfThing(name)]).filter(([, id]) => id));
 const data = {
   headline: chosen.headline ?? null, foot: chosen.foot ?? "",
-  grid, gridWide, groups, order, collapsed, regions, links: links.map((link) => ({ ids: [], why: "", ...link })), findings: findings.map((f) => ({ ids: [], why: "", ...f })),
+  grid, gridWide, groups, regions, links: links.map((link) => ({ ids: [], why: "", ...link })), findings: findings.map((f) => ({ ids: [], why: "", ...f })),
   terms, names: chosen.names ?? {}, wide: chosen.wide ?? [], places, draw, home, where: chosen.where ?? {}, areas,
   connections, regionByName, changes: readChanges(), glossary: Object.values(glossary), source: chosen.source ?? null,
 };
