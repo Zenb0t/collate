@@ -190,6 +190,15 @@ async function checkArranging(page, { problem, settle }) {
   await undo();
   if (!(await graph.isVisible())) problem(`${thing}: undo does not open a collapsed card`);
 
+  const [arranging, zooming] = [await page.locator("#edit").boundingBox(), await page.locator("#ctl").boundingBox()];
+  if (arranging.x + arranging.width > zooming.x && arranging.y + arranging.height > zooming.y) problem("the arranging and zoom controls lie over each other");
+
+  // An address that points into a collapsed card opens it.
+  await toggle.click();
+  await open("");
+  await open(`#name/${encodeURIComponent(thing)}`);
+  if (!(await graph.isVisible())) problem(`${thing}: its address does not open its collapsed card`);
+
   // A state that is in the pane and that nothing lies over, to be dragged.
   const built = await whereabouts(), builtArrows = await arrows(), address = await hash();
   const grip = await graph.evaluate((svg) => {
@@ -220,6 +229,24 @@ async function checkArranging(page, { problem, settle }) {
     await page.locator("#reset").click();
     await settle();
     if ((await whereabouts()) !== built) problem(`${thing}: Reset does not put the states back`);
+
+    // A map that was rebuilt since: what was saved names things that are gone and misses a state.
+    await page.evaluate((name) => localStorage.setItem(`collate:arrangement:${location.pathname}`, JSON.stringify({
+      places: { [name]: [300, 200, { gone: [20, 20] }], Gone: [300, 200, { new: [20, 20] }] }, order: { gone: [name] }, collapsed: ["Gone"],
+    })), thing);
+    await page.reload();
+    await settle();
+    if ((await whereabouts()) !== built) problem(`${thing}: a layout saved before a rebuild spoils the graph`);
+
+    // A hand that shakes while it clicks still opens the state.
+    await page.mouse.move(grip.x, grip.y);
+    await page.mouse.down();
+    await page.mouse.move(grip.x + 2, grip.y + 1);
+    await page.mouse.up();
+    await settle();
+    if ((await whereabouts()) !== built) problem(`${thing}: a click that shakes moves the state`);
+    if ((await hash()) === address) problem(`${thing}: a click that shakes does not open the state`);
+    await open(address);
 
     // A swipe that starts on a state moves the map: only a touch that rests first picks the state up.
     const touch = await page.context().newCDPSession(page), finger = (x, y) => [{ x, y, id: 1 }], before = await page.locator("#world").getAttribute("style");

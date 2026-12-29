@@ -53,14 +53,14 @@ say, and moving something never opens it.
 - **A card** is moved among the others by the dots in its head, or by the arrow keys on them. A bar shows
   where it will land.
 - **Collapse** a card with the arrow by its name, from the list in the panel, or all of a region's at once. A
-  collapsed card still says how many states and moves it holds, is outlined when something in it is lit, and
+  collapsed card still says how many states, moves and findings it holds, is outlined when something in it is lit, and
   opens when a view asks for it by name.
 - Each thing's and state's own view has buttons that do the same moves without dragging. Escape puts back what
   is being dragged; Ctrl or Cmd with Z undoes, with Shift too it does it again.
 
-The arrangement is kept in that reader's browser, for that file. **Copy for map.json** copies what differs
-from the build as `places`, `order` and `collapsed`: merge those keys into `map.json` and rebuild, and
-everyone gets it. A rebuilt map ignores a saved layout that misses a state.
+The arrangement is kept in that reader's browser, for that file, and nobody else sees it.
+**Reset layout** goes back to what the build worked out. A rebuilt map still opens cleanly: a saved layout
+that misses a state is ignored, and a new card goes after the ones that were put in order.
 
 Build it from the repository's root, and rebuild it whenever an area is described or updated:
 
@@ -95,9 +95,7 @@ one. Write it after the first build, to say what the build cannot know.
   "regions":  [ { "id": "sales", "name": "Orders", "area": "orders", "partial": "<what is described and what is not>" } ],
   "grid":     { "areas": "\"sales money\" \"people money\"", "columns": "960px 1200px" },
   "gridWide": { "areas": "\"sales money people\"", "columns": "960px 1200px 960px" },
-  "groups":   [ { "name": "Selling", "regions": ["sales", "people"] }, { "name": "Money", "regions": ["money"] } ],
-  "order":    { "sales": ["Order", "Quote"] },
-  "collapsed": ["Quote", "money/events"] }
+  "groups":   [ { "name": "Selling", "regions": ["sales", "people"] }, { "name": "Money", "regions": ["money"] } ] }
 ```
 
 - **`headline` and `findings`** are the reason to write this file: see "Findings across areas" below.
@@ -127,9 +125,6 @@ one. Write it after the first build, to say what the build cannot know.
   the order work passes through them, each with its regions. Every region goes in exactly one, and the
   build fails otherwise. With groups, a pane of at least 900 by 720 pixels opens on the groups view in
   place of the blocks. See "The groups view" above.
-- **`order`** is the order of the cards in a region, by thing; any it leaves out follow. **`collapsed`** names
-  the cards that start collapsed: a thing, or `<region>/events` for its list of what happens. Both are
-  easiest to make on the page: see "Arranging what is inside a region" above.
 
 ## Findings across areas
 
