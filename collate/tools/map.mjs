@@ -232,15 +232,34 @@ const grid = chosen.grid ?? (() => {
 
 // Groups: the level above regions, which a pane with room shows as the whole map.
 const groups = chosen.groups ?? null;
-for (const region of groups ? regions : []) {
-  const times = groups.filter((group) => group.regions.includes(region.id)).length;
-  if (times !== 1) problems.push(`groups in map.json ${times ? `name region ${region.id} ${times} times` : `leave out region ${region.id}`}`);
+/** What is wrong with the groups: a shape the page cannot read, a region that does not exist, or one not in exactly one group. */
+function problemsInGroups() {
+  if (groups === null) return [];
+  if (!Array.isArray(groups) || groups.length === 0) return ["groups in map.json must be a list of { name, regions }; leave the key out for none"];
+  const shapeless = groups.flatMap((group, n) => (typeof group?.name === "string" && Array.isArray(group.regions) ? [] : [`group ${n + 1} in map.json needs a name and a list of regions`]));
+  if (shapeless.length > 0) return shapeless;
+  const unknown = groups.flatMap((group) => group.regions.filter((id) => !regions.some((region) => region.id === id)).map((id) => `group "${group.name}" names region ${id}, which does not exist`));
+  const uneven = regions.flatMap(({ id }) => {
+    const times = groups.flatMap((group) => group.regions).filter((other) => other === id).length;
+    return times === 1 ? [] : [`groups in map.json ${times ? `name region ${id} ${times} times` : `leave out region ${id}`}`];
+  });
+  return [...unknown, ...uneven];
 }
-for (const group of groups ?? []) for (const id of group.regions) if (!regions.some((region) => region.id === id)) problems.push(`group "${group.name}" names region ${id}, which does not exist`);
+problems.push(...problemsInGroups());
 
 // A second grid for a pane wide enough to show the whole map; `grid` is the one a narrow pane runs downwards.
 const gridWide = chosen.gridWide ?? null;
-for (const [key, laid] of Object.entries({ grid: chosen.grid, gridWide })) for (const region of laid ? regions : []) if (!laid.areas.split(/[\s"]+/).includes(region.id)) problems.push(`${key} in map.json leaves out region ${region.id}`);
+/** What is wrong with a grid written by hand: a missing part, a region it leaves out, or a name that is no region. */
+function problemsInGrid(key, laid) {
+  if (!laid) return [];
+  if (typeof laid.areas !== "string" || typeof laid.columns !== "string") return [`${key} in map.json needs both "areas" and "columns", as text`];
+  const named = new Set(laid.areas.split(/[\s"]+/).filter((cell) => cell && !/^\.+$/.test(cell)));
+  return [
+    ...regions.filter(({ id }) => !named.has(id)).map(({ id }) => `${key} in map.json leaves out region ${id}`),
+    ...[...named].filter((id) => !regions.some((region) => region.id === id)).map((id) => `${key} in map.json names region ${id}, which does not exist`),
+  ];
+}
+problems.push(...problemsInGrid("grid", chosen.grid), ...problemsInGrid("gridWide", gridWide));
 
 if (regions.length === 0) problems.push("nothing to draw: no index.json and no area file");
 if (problems.length > 0) { for (const line of problems) console.error(`problem: ${line}`); process.exit(1); }
