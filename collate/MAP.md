@@ -18,6 +18,29 @@ It is made to be asked about a change before it is made:
 
 With more than twelve links, the map draws only those of the region pointed at or open; the panel lists all.
 
+## The groups view
+
+Past a dozen regions the blocks stop answering "what goes where": a block is as tall as the diagrams in
+it, and a well-linked region's links bundle into the gaps. So with `groups` in `map.json`, and a pane
+with room, the whole map is drawn as groups instead:
+
+- **Whole map**: each group is a box of tiles, one tile per region, on a ring. A line between two groups
+  is thicker the more links run between them. Pointing at a group counts its links with each other group.
+- **One region and what it meets** (`#around/<region>`): a tap on a tile puts that region in the middle
+  with every region it is linked to around it, in the groups' order, each with an arrow for which way
+  the link runs. A tap on another tile puts that one in the middle.
+- **Into a region**: a tap on the tile in the middle, or a zoom in on any tile, opens the region: its
+  things, states, events and rules. A plain card grows from the tile to the region's place at an even
+  pace, and the region's contents fade in on it. It is drawn alone: the other regions are not blocks
+  beside it. What it meets waits down the two sides of the pane, each on the side it has round the hub,
+  and a tap on one opens that region in its place.
+- **Back out**: inside a region the zoom stops at the size the region opened at. Zooming out from
+  there shrinks the card back to the middle tile among what it meets, and zooming out of that goes back
+  to all the groups. One gesture takes one step, however long it coasts. "Whole map" and 0 go all the
+  way in one.
+- **The blocks** side by side are what a pane without room for the groups, a phone among them, still
+  shows. A link between two regions, or a finding, is shown on its own regions' blocks and no others.
+
 Build it from the repository's root, and rebuild it whenever an area is described or updated:
 
 ```
@@ -30,7 +53,7 @@ itself: a region per area, links from the index's links, where each state sits, 
 draw. Changes come from `changes/*.json`. Where the repository has git history it also counts, locally,
 the commits that touched an area's `paths` since its `commit`; without git that line is left out. It
 needs nothing written by hand. `page-check.mjs` opens every address the map has, at phone and desktop
-width, and fails on a script error, a network request, an address that leads nowhere, a cited file the
+width and on a wide screen, walks the groups view where there is one, and fails on a script error, a network request, an address that leads nowhere, a cited file the
 search misses, a link drawn across a region, a covered label or diagram text too small to read.
 
 ## What you decide: `docs/domain/map.json`
@@ -47,7 +70,9 @@ one. Write it after the first build, to say what the build cannot know.
   "places":   { "<Thing>": [560, 130, { "new": [24, 60], "draft": [150, 60] }] },
   "source":   "https://github.com/<owner>/<repo>/blob/main/{file}#L{line}",
   "regions":  [ { "id": "sales", "name": "Orders", "area": "orders", "partial": "<what is described and what is not>" } ],
-  "grid":     { "areas": "\"sales money\" \"people money\"", "columns": "960px 1200px" } }
+  "grid":     { "areas": "\"sales money\" \"people money\"", "columns": "960px 1200px" },
+  "gridWide": { "areas": "\"sales money people\"", "columns": "960px 1200px 960px" },
+  "groups":   [ { "name": "Selling", "regions": ["sales", "people"] }, { "name": "Money", "regions": ["money"] } ] }
 ```
 
 - **`headline` and `findings`** are the reason to write this file: see "Findings across areas" below.
@@ -67,6 +92,16 @@ one. Write it after the first build, to say what the build cannot know.
 - **`source`** turns each citation into a link to the code. Without it, a path can be copied.
 - **`regions` and `grid`** rearrange the blocks. `partial` marks a region whose area is described only
   in part.
+- **`gridWide`** is a second arrangement, used when the map's pane is 700px wide or more. A narrow pane
+  shows `grid` at its own width and runs downwards, so a `grid` narrow enough for a phone is a tall strip,
+  and a wide screen fits that whole strip in and shows it tiny. Give both once there are more than about
+  a dozen regions: `grid` of two or three columns, `gridWide` about one and a half times as wide as it
+  is tall. Put regions of like height in one row, since a row is as tall as its tallest block, and do
+  not let a block span rows in `gridWide`: links run along the gaps between rows.
+- **`groups`** is the level above regions: four to seven names a person in the business would use, in
+  the order work passes through them, each with its regions. Every region goes in exactly one, and the
+  build fails otherwise. With groups, a pane of at least 900 by 720 pixels opens on the groups view in
+  place of the blocks. See "The groups view" below.
 
 ## Findings across areas
 

@@ -95,7 +95,7 @@ The same example is on the project page: <https://zenb0t.github.io/collate/>.
 | `chain.mjs` | Checks that each change starts where the last ended and that every thing is in the index with an owner; lists changed files no described area covers |
 | `map.mjs` | Draws `docs/domain/map.html`, a zoomable map of the whole domain, from the index, the area files and the glossary |
 | `cross.mjs` | Lists where two areas' descriptions must be read side by side: shared things, links between areas, outside systems, undescribed meeting points |
-| `page-check.mjs` | Opens a page or the map in headless Chromium at phone and desktop size and tries everything on it (needs Playwright) |
+| `page-check.mjs` | Opens a page or the map in headless Chromium at phone and desktop size, and the map on a wide screen too, and tries everything on it (needs Playwright) |
 
 ## Which model
 

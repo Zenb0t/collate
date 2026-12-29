@@ -89,7 +89,38 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
 #map:not(.far) .join{font-size:16px;padding:7px 10px;border-radius:14px}
 /* With many links, only those of the region pointed at or open are drawn */
 .quiet #wires path:not(.lit),.quiet .join:not(.lit){display:none}
-#ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:8px}
+#atlas{position:absolute;inset:0;background:var(--bg);overflow:hidden;cursor:default;font-size:12.5px}
+#atlas.still *{transition:none!important}
+#spokes{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+#spokes path{fill:none;stroke:var(--ink);stroke-width:1.4;opacity:.75}
+#spokes path.lit{stroke-width:3;opacity:1}
+#spokes path.rope{stroke:var(--mute);opacity:.3;transition:opacity .15s}#spokes path.rope.lit{stroke:var(--ink);opacity:.95}#spokes path.rope.dull{opacity:.08}
+#atlas .grp{position:absolute;left:0;top:0;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);transition:transform .45s,opacity .3s}
+#atlas .grp.lit{border-color:var(--ink)}
+#atlas .grp b{position:absolute;left:12px;top:8px;font-size:14px;white-space:nowrap}
+#atlas .grp b::before,#atlas .gtag::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--g);margin-inline-end:6px}
+#atlas .grp small{position:absolute;right:12px;top:9px;color:var(--mute);font-size:12.5px}#atlas .grp small.n{color:var(--ink);font-weight:700}
+#atlas .gtag{position:absolute;left:0;top:0;z-index:3;font-weight:700;font-size:13px;white-space:nowrap;background:var(--bg);padding:0 5px;border-radius:5px;transition:opacity .3s}
+#atlas .spot{position:absolute;left:0;top:0;z-index:2;font:inherit;font-weight:600;line-height:1.15;text-align:start;color:var(--ink);padding:2px 8px 2px 10px;border-radius:8px;border:1.5px dashed var(--mute);border-left:6px solid var(--g);background:var(--bg);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:4px;overflow:hidden;transition:transform .45s,opacity .3s}
+#atlas .spot.done,#atlas .spot.half{border-style:solid;border-color:var(--c);border-left-color:var(--g);background:var(--c)}
+#atlas .spot.half{background:repeating-linear-gradient(115deg,var(--c) 0 12px,transparent 12px 24px),var(--bg)}
+#atlas.sm .spot{font-size:11.5px}
+#atlas .spot.mid{font-size:17px;outline:3px solid var(--sel);outline-offset:3px;z-index:4}
+#atlas .spot i{font-style:normal;font-weight:700;font-size:15px;flex:none}
+#atlas .gone{opacity:0;pointer-events:none}
+#atlas .spot.lit{outline:3px solid var(--sel);outline-offset:2px}
+#spokes{transition:opacity .3s}
+#atlas.rim,#atlas.landing{background:transparent;pointer-events:none}
+#atlas.rim .spot{pointer-events:auto;font-size:11px;box-shadow:0 0 0 2px var(--bg)}
+#atlas.rim .spot span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#atlas.rim .spot.gone{pointer-events:none;transition:none}#atlas.rim .gtag{transition:none}
+#atlas.landing .spot.mid,#atlas.landing #spokes{opacity:0}
+#cloak{position:absolute;left:0;top:0;border:2px dashed var(--mute);background:var(--bg);pointer-events:none}
+#cloak.done{background:var(--c);border:0}
+#cloak.half{border:0;box-shadow:inset 0 0 0 4px var(--c)}
+#world.back{transition:opacity .22s}
+.solo .region:not(.here){visibility:hidden;pointer-events:none}.solo #wires,.solo .join{display:none}
+#ctl{position:absolute;right:14px;bottom:14px;display:flex;gap:8px}#ctl button:disabled{opacity:.35;cursor:default}
 #ctl button{background:var(--ink);color:var(--bg);border-radius:12px;min-width:44px;height:44px;padding:0 14px;font-weight:600;text-align:center}
 
 @media(max-width:820px){
@@ -98,13 +129,13 @@ svg text{fill:var(--ink);font-size:14px;text-anchor:middle}
   #map{grid-area:2/1}#side{grid-area:3/1;border-inline-start:0;border-top:1px solid var(--line);padding:8px 16px 40px}#side h1{font-size:24px}
   #ctl{right:8px;bottom:8px}#ctl button{padding:0 12px}
 }
-@media(prefers-reduced-motion:reduce){.near{transition:none}}
+@media(prefers-reduced-motion:reduce){.near,#atlas *{transition:none}}
 </style>
 </head>
 <body>
 <form id="find" role="search"><label for="q">What are you about to change?</label><input id="q" type="search" autocomplete="off" spellcheck="false" placeholder="File, thing, state, rule or word"></form>
 <main id="side"></main>
-<div id="map" class="far" tabindex="0" role="region" aria-label="Map. Arrow keys move it, plus and minus zoom, 0 shows it whole."><div id="world"></div><div id="ctl"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole map</button></div></div>
+<div id="map" class="far" tabindex="0" role="region" aria-label="Map. Arrow keys move it, plus and minus zoom, 0 shows it whole."><div id="world"></div><div id="cloak" hidden></div><div id="atlas" hidden><svg id="spokes" aria-hidden="true"></svg></div><div id="ctl"><button id="out" aria-label="Zoom out">−</button><button id="in" aria-label="Zoom in">+</button><button id="all">Whole map</button></div></div>
 <script>
 {
 const DATA = null;
@@ -196,7 +227,7 @@ const TO = {
   region: (region) => at('region', region.id), thing: (name) => at('name', name), state: (thing, state) => at('state', thing, state),
   arrow: (thing, from, to) => at('move', thing, from, to), event: (event) => at('event', event.key, event.id), rule: (ref) => at('rule', ref),
   file: (file) => at('file', file), link: (link) => at('link', link.from, link.to), finding: (n) => at('finding', n), change: (n) => at('change', n),
-  unsettled: (kind) => at('unsettled', kind), group: (event, thing) => at('jumps', event.key, event.id, thing), find: (text) => at('find', text),
+  around: (region) => at('around', region.id), unsettled: (kind) => at('unsettled', kind), group: (event, thing) => at('jumps', event.key, event.id, thing), find: (text) => at('find', text),
 };
 const go = (address) => { keepPlace(); location.hash = address; };
 // Each entry in the browser's history remembers how deep it is and where the panel was scrolled to.
@@ -314,7 +345,7 @@ for (const region of DATA.regions) {
   region.el.addEventListener('pointerleave', () => showLinks(null));
   world.append(region.el);
 }
-Object.assign(world.style, { gridTemplateAreas: DATA.grid.areas, gridTemplateColumns: DATA.grid.columns, width: 'max-content' });
+world.style.width = 'max-content';
 
 /* ---------- links between regions, drawn in the gaps so none crosses a block ---------- */
 const GAP = 150;
@@ -326,15 +357,23 @@ for (const link of LINKS) {
   link.badge = h('button', { class: 'join', 'aria-label': `${REGION[link.from].name} to ${REGION[link.to].name}: ${link.text}`, on: () => go(TO.link(link)) }, String(link.at + 1));
   wires.append(link.wire); world.append(link.badge);
 }
-/** The rows and columns each region fills, read from the grid's own text. */
-const CELLS = (() => {
-  const rows = [...DATA.grid.areas.matchAll(/"([^"]*)"/g)].map((match) => match[1].trim().split(/\s+/));
-  return Object.fromEntries(DATA.regions.map(({ id }) => {
+/** Below this width the pane shows the map at its own width and runs on downwards; from it up, the whole map is fitted in. */
+const NARROW = 700;
+let GRID = null, CELLS = {};
+/** Lays the blocks out: on `gridWide` where the pane has room for the whole map, else on `grid`. Notes the rows and columns each region fills, read from the grid's own text. */
+function layGrid() {
+  const grid = DATA.gridWide && map.clientWidth >= NARROW ? DATA.gridWide : DATA.grid;
+  if (grid === GRID) return;
+  GRID = grid;
+  Object.assign(world.style, { gridTemplateAreas: grid.areas, gridTemplateColumns: grid.columns });
+  const rows = [...grid.areas.matchAll(/"([^"]*)"/g)].map((match) => match[1].trim().split(/\s+/));
+  CELLS = Object.fromEntries(DATA.regions.map(({ id }) => {
     const spots = rows.flatMap((row, r) => row.flatMap((cell, c) => cell === id ? [[r, c]] : []));
     const [r, c] = [spots.map((spot) => spot[0]), spots.map((spot) => spot[1])];
     return [id, { top: Math.min(...r), bottom: Math.max(...r), left: Math.min(...c), right: Math.max(...c) }];
   }));
-})();
+}
+layGrid();
 /** The points a link passes through: straight between neighbours, otherwise along the gaps. */
 function routeOf(link) {
   const boxOf = (id) => { const el = REGION[id].el; return { x: el.offsetLeft, y: el.offsetTop, r: el.offsetLeft + el.offsetWidth, b: el.offsetTop + el.offsetHeight }; };
@@ -378,6 +417,207 @@ function showLinks(pointedAt) {
   }
 }
 
+/* ---------- the groups view: the whole map as groups of areas, and one area with what it meets around it ---------- */
+const atlas = $('atlas'), spokes = $('spokes');
+const HUES = ['light-dark(#1f4e9c,#8ab4ff)', 'light-dark(#b3261e,#ff9a8f)', 'light-dark(#6a3fa0,#c9a6ff)', 'light-dark(#3d3d3d,#bdbdbd)', 'light-dark(#8a5a00,#f0c060)', 'light-dark(#00695c,#5fd4c4)', 'light-dark(#a3006b,#ff8fd0)', 'light-dark(#005f8a,#7fd0f5)'];
+const GROUPS = (DATA.groups ?? []).map((group, n) => ({ ...group, n, hue: HUES[n % HUES.length] }));
+const groupOf = (id) => GROUPS.find((group) => group.regions.includes(id));
+/** The pane needs this much room for the groups view; a smaller one keeps the blocks. */
+const ROOM = { w: 900, h: 720 };
+// What the groups view shows now: all the groups ('ring'), one region and what it meets ('hub'), or, with a region open, its links round the
+// rim of the pane ('rim'). Then what the panel shows.
+let face = null, shownNow = {}, homeNow = true, morphing = null, resting = 0;
+const cloak = $('cloak');
+const roomy = () => GROUPS.length > 0 && map.clientWidth >= ROOM.w && map.clientHeight >= ROOM.h;
+/** One step of zoom between the groups, one region among what it meets, and inside a region. `true` tells a gesture it has had its step. */
+const step = (address) => { go(address); return true; };
+for (const group of GROUPS) atlas.append(group.el = h('div', { class: 'grp', style: `--g:${group.hue}` }, h('b', {}, group.name), h('small')), group.tag = h('div', { class: 'gtag gone', style: `--g:${group.hue}` }, group.name));
+for (const region of GROUPS.length ? DATA.regions : []) {
+  region.spot = h('button', { class: `spot${region.area ? ' done' : region.partial ? ' half' : ''}`, style: `--g:${groupOf(region.id).hue}`, on: () => go(face?.mode === 'rim' || (face?.mode === 'hub' && face.region === region) ? TO.region(region) : TO.around(region)) }, h('span', {}, region.name), h('i', { 'aria-hidden': 'true' }));
+  region.spot.addEventListener('pointerenter', () => region.spoke?.classList.add('lit'));
+  region.spot.addEventListener('pointerleave', () => region.spoke?.classList.remove('lit'));
+  atlas.append(region.spot);
+}
+/** What one region is linked to, and which way: { id: { out, in } }, each the link or nothing. */
+function meets(id) {
+  const found = {};
+  for (const link of LINKS) {
+    if (link.from === link.to || (link.from !== id && link.to !== id)) continue;
+    (found[link.from === id ? link.to : link.from] ??= {})[link.from === id ? 'out' : 'in'] = link;
+  }
+  return found;
+}
+const placeAt = (node, { x, y, w, h: high }) => { node.style.transform = `translate(${x}px,${y}px)`; Object.assign(node.style, { width: `${w}px`, height: `${high}px` }); };
+const midOf = (box) => [box.x + box.w / 2, box.y + box.h / 2];
+/** Where the line from a box's middle towards a point leaves the box. */
+function edgeOf(box, [px, py], gap = 4) {
+  const [cx, cy] = midOf(box), dx = px - cx, dy = py - cy;
+  const t = Math.min(dx ? (box.w / 2 + gap) / Math.abs(dx) : Infinity, dy ? (box.h / 2 + gap) / Math.abs(dy) : Infinity);
+  return [cx + dx * t, cy + dy * t];
+}
+/** A straight line between two boxes, with a head at each end it points to. */
+function spokeOf(from, to, { out = false, back = false, rope = false } = {}) {
+  const a = edgeOf(from, midOf(to)), b = edgeOf(to, midOf(from));
+  const head = (p, q) => { const length = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / length * 9, uy = (q[1] - p[1]) / length * 9; return `M${q[0] - ux - uy * .5} ${q[1] - uy + ux * .5}L${q}L${q[0] - ux + uy * .5} ${q[1] - uy - ux * .5}`; };
+  const path = s('path', { d: `M${a}L${b}${out ? head(a, b) : ''}${back ? head(b, a) : ''}` });
+  if (rope) path.classList.add('rope');
+  spokes.append(path);
+  return path;
+}
+/** The groups as boxes that hug their areas, on a ring, so that links between groups cross the empty middle and no box. */
+function ringOf(W, H) {
+  const rows = Math.max(...GROUPS.map((group) => Math.ceil(group.regions.length / 2))), tw = Math.min(150, (W / 3 - 60) / 2), th = Math.max(24, Math.min(36, ((H - 60) / 3 - 40) / rows - 8));
+  const bw = 2 * tw + 32, high = (n) => 40 + Math.ceil(n / 2) * (th + 8), tall = high(rows * 2), rx = W / 2 - bw / 2 - 14, ry = H / 2 - tall / 2 - 14, at = {}, boxes = [];
+  GROUPS.forEach((group, i) => {
+    const a = (-150 + i * 360 / GROUPS.length) * Math.PI / 180, bh = high(group.regions.length);
+    const x = W / 2 + Math.max(-rx, Math.min(rx, rx * Math.cos(a) * 1.1547)) - bw / 2, y = H / 2 + ry * Math.sin(a) - bh / 2;
+    boxes.push({ x, y, w: bw, h: bh });
+    group.regions.forEach((id, n) => { at[id] = { x: x + 12 + (n % 2) * (tw + 8), y: y + 36 + Math.floor(n / 2) * (th + 8), w: tw, h: th }; });
+  });
+  return { at, boxes };
+}
+/** Tiles stepped round a closed path at an even pace measured in tiles, from the left and clockwise: more fit down the sides than along the top. */
+function paced(ids, point, tw, th, rx, ry) {
+  const N = 720, pts = Array.from({ length: N + 1 }, (_, i) => point(-Math.PI + i * 2 * Math.PI / N)), pace = [0];
+  for (let i = 1; i <= N; i++) pace.push(pace[i - 1] + Math.hypot((pts[i][0] - pts[i - 1][0]) * rx / (tw + 10), (pts[i][1] - pts[i - 1][1]) * ry / (th + 8)));
+  return { room: pace[N], at: ids.map((_, i) => pts[pace.findIndex((p) => p >= (i + .5) * pace[N] / ids.length)]) };
+}
+const onEllipse = (a) => [Math.cos(a), Math.sin(a)];
+function drawAtlas() {
+  if (!face) return;
+  const W = atlas.clientWidth, H = atlas.clientHeight - 54, { mode, region: focus = null } = face, linked = focus ? meets(focus.id) : {}, ring = ringOf(W, H), at = { ...ring.at };
+  const ids = GROUPS.flatMap((group) => group.regions.filter((id) => linked[id]));
+  spokes.replaceChildren();
+  atlas.onpointermove = atlas.onpointerleave = null;
+  atlas.classList.toggle('rim', mode === 'rim');
+  atlas.classList.remove('sm');
+  for (const region of DATA.regions) region.spoke = null;
+  GROUPS.forEach((group, i) => { placeAt(group.el, ring.boxes[i]); group.el.classList.toggle('gone', mode !== 'ring'); group.el.classList.remove('lit'); group.tag.classList.add('gone'); });
+  if (mode === 'ring') {
+    // Many links between areas become a few between groups: faint until a group is pointed at, then counted.
+    const count = new Map();
+    for (const link of LINKS) { const a = groupOf(link.from).n, b = groupOf(link.to).n, key = `${Math.min(a, b)}-${Math.max(a, b)}`; if (a !== b) count.set(key, (count.get(key) ?? 0) + 1); }
+    const ropes = [...count].map(([key, n]) => { const [a, b] = key.split('-').map(Number), path = spokeOf(ring.boxes[a], ring.boxes[b], { rope: true }); path.style.strokeWidth = 1 + n / 2; return { a, b, n, path }; });
+    const point = (over) => {
+      GROUPS.forEach((group, i) => {
+        const rope = ropes.find((other) => (other.a === over && other.b === i) || (other.b === over && other.a === i)), small = group.el.lastChild;
+        group.el.classList.toggle('lit', i === over);
+        small.className = rope ? 'n' : '';
+        small.textContent = over < 0 || i === over ? plural(group.regions.length, 'area') : rope ? plural(rope.n, 'link') : 'no link';
+      });
+      for (const rope of ropes) { const mine = rope.a === over || rope.b === over; rope.path.classList.toggle('lit', mine); rope.path.classList.toggle('dull', over >= 0 && !mine); }
+    };
+    let over = -1;
+    atlas.onpointermove = (e) => { const r = atlas.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, now = ring.boxes.findIndex((box) => x >= box.x && x <= box.x + box.w && y >= box.y && y <= box.y + box.h); if (now !== over) point(over = now); };
+    atlas.onpointerleave = () => point(over = -1);
+    point(-1);
+  } else if (mode === 'hub') {
+    // Where they do not all fit on one ring the tiles get smaller, and then every other one moves to a ring inside.
+    const sized = (tw, th) => ({ tw, th, rx: W / 2 - tw / 2 - 20, ry: H / 2 - th / 2 - 16 }), lay = (size) => ({ ...size, ...paced(ids, onEllipse, size.tw, size.th, size.rx, size.ry) });
+    const tries = [lay(sized(150, 44)), lay(sized(128, 44))], fits = tries.find(({ room }) => ids.length <= room / 1.25), { tw, th, rx, ry, at: pts } = fits ?? tries[1], two = !fits;
+    atlas.classList.toggle('sm', tw < 150);
+    at[focus.id] = { x: W / 2 - 105, y: H / 2 - 32, w: 210, h: 64 };
+    ids.forEach((id, i) => {
+      const k = two && i % 2 ? .6 : 1;
+      at[id] = { x: W / 2 + pts[i][0] * rx * k - tw / 2, y: H / 2 + pts[i][1] * ry * k - th / 2, w: tw, h: th };
+      REGION[id].spoke = spokeOf(at[focus.id], at[id], { out: Boolean(linked[id].out), back: Boolean(linked[id].in) });
+    });
+    for (const group of GROUPS) {
+      const mine = ids.map((id, i) => [id, i]).filter(([id]) => group.regions.includes(id));
+      if (mine.length === 0 || two) continue; // Two rings leave no clear place for a name: the tiles keep their group's colour.
+      const a = pts[mine[0][1]], b = pts[mine.at(-1)[1]], angle = Math.atan2(a[1] + b[1], a[0] + b[0]);
+      group.tag.style.transform = `translate(${W / 2 + Math.cos(angle) * rx * .56}px,${H / 2 + Math.sin(angle) * ry * .56}px) translate(-50%,-50%)`;
+      group.tag.classList.remove('gone');
+    }
+  } else {
+    // Inside a region: what it meets waits down the two sides of the pane, each on the side it has round the hub, and the region itself is the block under this layer.
+    const tw = 140, th = 26, { at: pts } = paced(ids, onEllipse, 150, 44, W / 2, H / 2), sides = [ids.filter((_, i) => pts[i][0] < 0), ids.filter((_, i) => pts[i][0] >= 0)];
+    at[focus.id] = { x: W / 2 - 105, y: H / 2 - 32, w: 210, h: 64 };
+    sides.forEach((side, right) => {
+      const gap = Math.min(th + 10, (H - 16) / side.length);
+      [...side].sort((a, b) => pts[ids.indexOf(a)][1] - pts[ids.indexOf(b)][1]).forEach((id, n) => { at[id] = { x: right ? W - tw - 6 : 6, y: H / 2 - side.length * gap / 2 + n * gap + (gap - th) / 2, w: tw, h: th }; });
+    });
+  }
+  for (const region of DATA.regions) {
+    const spot = region.spot, way = linked[region.id], seen = mode === 'ring' || (region === focus && mode === 'hub') || Boolean(way);
+    placeAt(spot, at[region.id]);
+    spot.classList.toggle('mid', region === focus);
+    spot.classList.toggle('gone', !seen);
+    spot.inert = !seen;
+    spot.lastChild.textContent = way ? (way.out && way.in ? '↔' : way.out ? '→' : '←') : '';
+    spot.setAttribute('aria-label', region === focus ? `Open ${region.name}` : way ? `${region.name}, linked to ${focus.name}: ${mode === 'rim' ? 'open it instead' : 'put it in the middle'}` : `${region.name}: show what it meets`);
+    spot.title = region === focus ? `Open ${region.name}` : way ? [region.name, ...[way.out, way.in].filter(Boolean).map((link) => link.why).filter(Boolean)].join('\n') : region.summary;
+    // A long name shrinks until it fits its tile, down to a size still read with ease. Round the rim it is cut short instead.
+    spot.style.removeProperty('font-size');
+    if (!seen || mode === 'rim') continue;
+    for (let size = parseFloat(getComputedStyle(spot).fontSize); size > 10.5 && (spot.scrollHeight > spot.clientHeight + 1 || spot.scrollWidth > spot.clientWidth + 1); size -= .5) spot.style.fontSize = `${size - .5}px`;
+  }
+}
+/** The regions a view looks at: a thing's, or the ones it names. */
+const lookedAt = (look) => look?.thing ? [REGION[look.thing.region]] : look?.regions ?? [];
+/** Where a region's block shows in the pane at the present view, cut off at the pane's edges. */
+function shownBox(region) {
+  const el = region.el, x = view.x + el.offsetLeft * view.k, y = view.y + el.offsetTop * view.k, left = Math.max(0, x), top = Math.max(0, y);
+  return { x: left, y: top, w: Math.min(map.clientWidth, x + el.offsetWidth * view.k) - left, h: Math.min(map.clientHeight, y + el.offsetHeight * view.k) - top, r: 28 * view.k };
+}
+function endMorph() {
+  morphing?.cancel();
+  morphing = null;
+  clearTimeout(resting);
+  cloak.hidden = true;
+  world.classList.remove('back');
+  world.style.opacity = '';
+  atlas.classList.remove('landing');
+}
+/**
+ * A plain card that grows from a tile into an open region's place, or shrinks from it back to a tile, at an even pace.
+ * The map changes in one go underneath, unseen, and what the card has become fades in on it at the end: a block scaled up from a
+ * tile's size races and runs off the pane.
+ */
+function morph(region, from, to) {
+  world.style.opacity = 0;
+  if (calm.matches || !from) { requestAnimationFrame(endMorph); return; }
+  const shape = ({ x, y, w, h: high, r = 8 }) => ({ transform: `translate(${x}px,${y}px)`, width: `${w}px`, height: `${high}px`, borderRadius: `${r}px` });
+  cloak.className = ['done', 'half'].filter((kind) => region.el.classList.contains(kind)).join(' ');
+  cloak.style.setProperty('--c', getComputedStyle(region.el).getPropertyValue('--c'));
+  cloak.hidden = false;
+  morphing = cloak.animate([shape(from), shape(to)], { duration: 500, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' });
+  morphing.onfinish = () => {
+    world.classList.add('back');
+    world.style.opacity = '';
+    atlas.classList.remove('landing');
+    resting = setTimeout(endMorph, 240);
+  };
+}
+const boxIn = (node) => { const pane = map.getBoundingClientRect(), box = node.getBoundingClientRect(); return { x: box.left - pane.left, y: box.top - pane.top, w: box.width, h: box.height }; };
+/**
+ * Shows the groups view where the pane has room for it: all the groups, one region and what it meets, or an open region's links down the
+ * sides. With a region open, the other regions are not drawn. Says how the map is getting there, for `render` to finish: `enter` when a
+ * region opens (from the tile it had, if it had one), `left` when it has closed back to the middle tile.
+ */
+function showFace(moving = false) {
+  const was = face, here = roomy() ? lookedAt(shownNow.look) : [];
+  const next = !roomy() ? null : shownNow.around ? { mode: 'hub', region: shownNow.around } : here.length === 0 ? { mode: 'ring' } : here.length === 1 ? { mode: 'rim', region: here[0] } : null;
+  const drawn = next?.mode === 'hub' ? [next.region] : here;
+  endMorph();
+  const opens = moving && next?.mode === 'rim' && was && (was.mode !== 'rim' || was.region !== next.region);
+  const closes = moving && next?.mode === 'hub' && was?.mode === 'rim' && was.region === next.region;
+  const from = opens ? (next.region.spot.classList.contains('gone') ? null : boxIn(next.region.spot)) : closes ? shownBox(next.region) : null;
+  face = next;
+  map.classList.toggle('solo', drawn.length > 0);
+  for (const region of DATA.regions) region.el.classList.toggle('here', drawn.includes(region));
+  atlas.hidden = !face;
+  world.inert = Boolean(face) && face.mode !== 'rim';
+  $('in').disabled = $('out').disabled = face?.mode === 'ring'; // All the groups: there is nothing to zoom but a tile under the pointer.
+  if (face && !was) { atlas.classList.add('still'); drawAtlas(); atlas.getBoundingClientRect(); atlas.classList.remove('still'); } else drawAtlas();
+  if (closes) {
+    atlas.classList.add('landing');
+    morph(next.region, from, { x: atlas.clientWidth / 2 - 105, y: (atlas.clientHeight - 54) / 2 - 32, w: 210, h: 64 });
+    return { left: true };
+  }
+  return opens ? { enter: next.region, from } : null;
+}
+
 /* ---------- moving about ---------- */
 const DETAIL = .8; // Below this zoom a diagram's text is under 11px, so blocks show their summary instead.
 let view = { x: 0, y: 0, k: .3 }, frame = 0, settling = 0, target = null;
@@ -417,10 +657,16 @@ function boxOf(...nodes) {
   return { x: (left - origin.left) / view.k, y: (top - origin.top) / view.k, w: (Math.max(...rects.map((r) => r.right)) - left) / view.k, h: (Math.max(...rects.map((r) => r.bottom)) - top) / view.k };
 }
 /** Brings a box into view, no smaller than `min`: what does not fit then starts at its top left. */
+/** The scale at which a box fits the pane, and the room it was fitted to. With a region's links down the sides of the pane, it keeps clear of them. */
+function fitted({ w, h: high }, { min = 0, max = 1.4, foot = 0 } = {}) {
+  const padX = face?.mode === 'rim' ? 160 : 10, padY = 10, W = map.clientWidth - 2 * padX, H = map.clientHeight - 2 * padY - foot;
+  return { k: Math.max(min, Math.min(W / w, H / high, max)), padX, padY, W, H };
+}
+/** How a lone region is fitted: no smaller than its diagrams can be read at, no larger than life. */
+const ALONE = { min: DETAIL, max: 1 };
 function fit({ x, y, w, h: high }, { min = 0, max = 1.4, foot = 0, now = false } = {}) {
-  const pad = 10, W = map.clientWidth - 2 * pad, H = map.clientHeight - 2 * pad - foot;
-  const k = Math.max(min, Math.min(W / w, H / high, max));
-  fly({ k, x: pad + Math.max(0, (W - w * k) / 2) - x * k, y: pad + Math.max(0, (H - high * k) / 2) - y * k }, now);
+  const { k, padX, padY, W, H } = fitted({ w, h: high }, { min, max, foot });
+  fly({ k, x: padX + Math.max(0, (W - w * k) / 2) - x * k, y: padY + Math.max(0, (H - high * k) / 2) - y * k }, now);
 }
 function fly(to, now) {
   cancelAnimationFrame(frame);
@@ -436,19 +682,29 @@ function fly(to, now) {
   frame = requestAnimationFrame(step);
 }
 function zoom(by, x = map.clientWidth / 2, y = map.clientHeight / 2, now = false) {
-  const k = Math.max(.04, Math.min(2.5, view.k * by)), r = k / view.k;
+  if (face && face.mode !== 'rim') {
+    // The groups do not zoom, they step: in on a tile opens that region, in on one region's view opens it, out of that view goes back to all the groups.
+    const pane = map.getBoundingClientRect(), under = by > 1 && document.elementFromPoint(pane.left + x, pane.top + y)?.closest?.('.spot');
+    const region = under ? DATA.regions.find((other) => other.spot === under) : by > 1 ? face.region : null;
+    return region ? step(TO.region(region)) : by < 1 && face.mode === 'hub' ? step('') : false;
+  }
+  // Inside a region the zoom stops at the size the region opened at. Out from there steps back to the region among what it meets.
+  const stop = face ? fitted(boxOf(face.region.el), ALONE).k : .04;
+  if (face && by < 1 && view.k <= stop * 1.02) return step(TO.around(face.region));
+  const k = Math.max(stop, Math.min(2.5, view.k * by)), r = k / view.k;
   fly({ k, x: x - (x - view.x) * r, y: y - (y - view.y) * r }, now);
+  return Boolean(face) && by < 1 && k === stop; // Reaching that stop ends the gesture too: stepping out takes a new one.
 }
-const pan = (x, y) => fly({ ...view, x: view.x + x, y: view.y + y });
+const pan = (x, y) => (face && face.mode !== 'rim') || fly({ ...view, x: view.x + x, y: view.y + y });
 /** Shows a target: a thing's diagram, one region, two linked regions, or everything. */
 function look(next = target, now = false) {
   target = next;
   if (next?.thing) { const card = next.thing.card, svg = card.querySelector('svg'), name = boxOf(card.querySelector('h3')), box = boxOf(svg); fit({ x: box.x - 12, y: name.y - 12, w: box.w + 24, h: box.y + box.h - name.y + 24 }, { min: DETAIL, now }); }
-  else if (next?.regions?.length === 1) fit(boxOf(next.regions[0].el), { min: DETAIL, max: 1, now });
+  else if (next?.regions?.length === 1) fit(boxOf(next.regions[0].el), { ...ALONE, now });
   else if (next?.regions) fit(boxOf(...next.regions.map((region) => region.el)), { max: .7, now });
   else {
     // A narrow pane fills its width and runs on downwards: names stay readable, and the panel lists every area.
-    const min = map.clientWidth < 700 ? (map.clientWidth - 20) / world.offsetWidth : 0;
+    const min = map.clientWidth < NARROW ? (map.clientWidth - 20) / world.offsetWidth : 0;
     fit({ x: 0, y: 0, w: world.offsetWidth, h: world.offsetHeight }, { foot: 54, min, max: .7, now });
   }
 }
@@ -457,21 +713,30 @@ const sameTarget = (a, b) => a?.thing === b?.thing && String(a?.regions?.map(({ 
 $('in').onclick = () => zoom(1.6);
 $('out').onclick = () => zoom(1 / 1.6);
 $('all').onclick = () => { if (location.hash.length > 1) go(''); look(null); };
-map.addEventListener('wheel', (e) => { e.preventDefault(); const r = map.getBoundingClientRect(); zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), e.clientX - r.left, e.clientY - r.top, true); }, { passive: false });
+// One gesture takes one step: a wheel or pinch that has stepped between views is ignored until it pauses, its coasting included.
+let spent = false, wheeled = 0;
+map.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  if (e.timeStamp - wheeled > 200) spent = false;
+  wheeled = e.timeStamp;
+  if (spent) return;
+  const r = map.getBoundingClientRect();
+  spent = zoom(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0016)), e.clientX - r.left, e.clientY - r.top, true);
+}, { passive: false });
 const fingers = new Map();
 let dragged = 0;
-map.addEventListener('pointerdown', (e) => { if (e.target.closest('#ctl')) return; if (!fingers.size) dragged = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); cancelAnimationFrame(frame); });
+map.addEventListener('pointerdown', (e) => { if (e.target.closest('#ctl')) return; if (!fingers.size) { dragged = 0; spent = false; } fingers.set(e.pointerId, [e.clientX, e.clientY]); cancelAnimationFrame(frame); });
 addEventListener('pointermove', (e) => {
   const finger = fingers.get(e.pointerId);
   if (!finger) return;
   const before = [...fingers.values()].map((p) => [...p]), dx = e.clientX - finger[0], dy = e.clientY - finger[1];
   [finger[0], finger[1]] = [e.clientX, e.clientY];
   dragged += Math.abs(dx) + Math.abs(dy);
-  if (dragged < 6) return;
+  if (dragged < 6 || (face && face.mode !== 'rim')) return; // The groups stay put; inside a region the map moves as ever.
   map.classList.add('drag');
   if (fingers.size === 1) { view = { ...view, x: view.x + dx, y: view.y + dy }; apply(); return; }
   const after = [...fingers.values()], apart = ([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, r = map.getBoundingClientRect();
-  zoom(apart(after) / apart(before), (after[0][0] + after[1][0]) / 2 - r.left, (after[0][1] + after[1][1]) / 2 - r.top, true);
+  if (!spent) spent = zoom(apart(after) / apart(before), (after[0][0] + after[1][0]) / 2 - r.left, (after[0][1] + after[1][1]) / 2 - r.top, true);
 });
 for (const type of ['pointerup', 'pointercancel']) addEventListener(type, (e) => { fingers.delete(e.pointerId); if (!fingers.size) map.classList.remove('drag'); });
 map.addEventListener('click', (e) => { if (dragged >= 6) { e.stopPropagation(); e.preventDefault(); dragged = 0; } }, true);
@@ -597,7 +862,12 @@ function findView(text) {
   ] };
 }
 
-function regionView(region) {
+/** One area with what it meets drawn around it. A pane with no room for that shows the area's links on the blocks. */
+function aroundView(region) {
+  const view = regionView(region, false);
+  return { ...view, title: `${region.name} and what it meets`, look: null, around: region, content: [h('p', {}, h('a', { href: TO.region(region) }, `Open ${region.name}`), ': its things, states and rules.'), view.content] };
+}
+function regionView(region, linked = true) {
   const area = DATA.areas[region.area], links = LINKS.filter((link) => link.from === region.id || link.to === region.id);
   const own = area ? inArea(region.area) : [], rules = own.filter((entry) => entry.kind !== 'move');
   const things = THINGS.filter((thing) => thing.region === region.id), words = wordsOf(region);
@@ -608,6 +878,7 @@ function regionView(region) {
     : region.partial ?? (region.id === 'outside' ? 'Systems you do not own. This is what reaches them.' : 'Not described yet: nobody has read its own code.') + (elsewhere.length ? ` ${plural(elsewhere.length, 'rule')} elsewhere already ${elsewhere.length === 1 ? 'mentions' : 'mention'} it.` : '');
   return { title: region.name, look: { regions: [region] }, region: region.id, content: [
     h('p', {}, lead),
+    linked && GROUPS.length > 0 && h('p', {}, h('a', { href: TO.around(region) }, 'See what it meets'), ', drawn around it.'),
     section('Worth a look', findings),
     section('Things with states', things.map((thing) => row(TO.thing(thing.name), thing.name, thing.meaning))),
     section(area ? 'Other words' : 'Words', words.map((term) => row(TO.thing(term.n), term.n, term.d))),
@@ -752,7 +1023,7 @@ function unsettledView(kind) {
 
 const missingView = (name) => ({ title: 'Not on this map', content: [h('p', {}, `Nothing here is called “${name}”. The link may be from before a later description.`), h('p', {}, h('a', { href: TO.find(name) }, 'Search for it'))] });
 
-const VIEWS = { region: (id) => REGION[id] ? regionView(REGION[id]) : missingView(id), name: nameView, state: stateView, move: arrowView, event: eventView, jumps: groupView, rule: ruleView, file: fileView, link: linkView, finding: findingView, change: changeView, unsettled: unsettledView, find: findView };
+const VIEWS = { region: (id) => REGION[id] ? regionView(REGION[id]) : missingView(id), around: (id) => REGION[id] ? aroundView(REGION[id]) : missingView(id), name: nameView, state: stateView, move: arrowView, event: eventView, jumps: groupView, rule: ruleView, file: fileView, link: linkView, finding: findingView, change: changeView, unsettled: unsettledView, find: findView };
 
 /* ---------- showing a view: the address decides both the panel and the map ---------- */
 function viewAt(hash) {
@@ -767,7 +1038,7 @@ function light(shown) {
   for (const arrow of ARROWS) for (const node of [arrow.line, arrow.pill]) node.classList.toggle('lit', arrow.refs.some((ref) => refs.has(ref)));
   for (const { node, thing, state } of STATES) node.classList.toggle('lit', thing === shown.thing && state === shown.state);
   const lit = regionsOf([...refs].map((ref) => ENTRIES.get(ref)).filter(Boolean));
-  for (const region of DATA.regions) region.el.classList.toggle('lit', !shown.region && !shown.link && lit.includes(region));
+  for (const region of DATA.regions) for (const node of [region.el, region.spot]) node?.classList.toggle('lit', !shown.region && !shown.link && lit.includes(region));
   openRegion = shown.region ?? null; openLink = shown.link ?? null;
   showLinks(null);
 }
@@ -778,7 +1049,11 @@ function render({ typing = false, first = false } = {}) {
   document.title = isHome ? 'Domain map' : `${shown.title} · Domain map`;
   side.scrollTop = typing ? 0 : history.state?.top ?? 0;
   light(shown);
-  if (first || !sameTarget(target, shown.look ?? null)) look(shown.look ?? null, first);
+  shownNow = shown; homeNow = isHome;
+  const move = showFace(true);
+  if (move?.left) target = shown.look ?? null;
+  else if (first || move?.enter || !sameTarget(target, shown.look ?? null)) look(shown.look ?? null, first || Boolean(move?.enter));
+  if (move?.enter) morph(move.enter, move.from && { ...move.from, r: 8 }, shownBox(move.enter));
   if (!typing && !first) title.focus({ preventScroll: true }); // So a screen reader says where the link led.
 }
 
@@ -798,7 +1073,7 @@ query.addEventListener('input', () => {
 });
 
 /* ---------- keyboard ---------- */
-const KEYS = { ArrowLeft: () => pan(90, 0), ArrowRight: () => pan(-90, 0), ArrowUp: () => pan(0, 90), ArrowDown: () => pan(0, -90), '+': () => zoom(1.4), '=': () => zoom(1.4), '-': () => zoom(1 / 1.4), 0: () => look(null) };
+const KEYS = { ArrowLeft: () => pan(90, 0), ArrowRight: () => pan(-90, 0), ArrowUp: () => pan(0, 90), ArrowDown: () => pan(0, -90), '+': () => zoom(1.4), '=': () => zoom(1.4), '-': () => zoom(1 / 1.4), 0: () => { if (face?.mode === 'hub') go(''); look(null); } };
 addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   const pressed = e.target.closest?.('.arr,.st');
@@ -812,7 +1087,7 @@ addEventListener('keydown', (e) => {
 depth = history.state?.depth ?? 0;
 drawLinks();
 render({ first: true });
-new ResizeObserver(() => { drawLinks(); look(target, true); }).observe(map);
+new ResizeObserver(() => { layGrid(); drawLinks(); showFace(); look(target, true); }).observe(map);
 document.fonts?.ready.then(() => { drawLinks(); fitNames(); });
 self.__map = { files: [...FILES.keys()], refs: [...ENTRIES.keys()] };
 }

@@ -230,6 +230,18 @@ const grid = chosen.grid ?? (() => {
   return { areas: rows.map((row) => `"${row.join(" ")}"`).join(" "), columns: widths.map((w) => `${w}px`).join(" ") };
 })();
 
+// Groups: the level above regions, which a pane with room shows as the whole map.
+const groups = chosen.groups ?? null;
+for (const region of groups ? regions : []) {
+  const times = groups.filter((group) => group.regions.includes(region.id)).length;
+  if (times !== 1) problems.push(`groups in map.json ${times ? `name region ${region.id} ${times} times` : `leave out region ${region.id}`}`);
+}
+for (const group of groups ?? []) for (const id of group.regions) if (!regions.some((region) => region.id === id)) problems.push(`group "${group.name}" names region ${id}, which does not exist`);
+
+// A second grid for a pane wide enough to show the whole map; `grid` is the one a narrow pane runs downwards.
+const gridWide = chosen.gridWide ?? null;
+for (const [key, laid] of Object.entries({ grid: chosen.grid, gridWide })) for (const region of laid ? regions : []) if (!laid.areas.split(/[\s"]+/).includes(region.id)) problems.push(`${key} in map.json leaves out region ${region.id}`);
+
 if (regions.length === 0) problems.push("nothing to draw: no index.json and no area file");
 if (problems.length > 0) { for (const line of problems) console.error(`problem: ${line}`); process.exit(1); }
 
@@ -240,7 +252,7 @@ const known = [...(index.things ?? []), ...(index.outside ?? []), ...Object.valu
 const regionByName = Object.fromEntries(known.map((name) => [name, regionOfThing(name)]).filter(([, id]) => id));
 const data = {
   headline: chosen.headline ?? null, foot: chosen.foot ?? "",
-  grid, regions, links: links.map((link) => ({ ids: [], why: "", ...link })), findings: findings.map((f) => ({ ids: [], why: "", ...f })),
+  grid, gridWide, groups, regions, links: links.map((link) => ({ ids: [], why: "", ...link })), findings: findings.map((f) => ({ ids: [], why: "", ...f })),
   terms, names: chosen.names ?? {}, wide: chosen.wide ?? [], places, draw, home, where: chosen.where ?? {}, areas,
   connections, regionByName, changes: readChanges(), glossary: Object.values(glossary), source: chosen.source ?? null,
 };

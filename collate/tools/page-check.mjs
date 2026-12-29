@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Opens a built page in headless Chromium at phone and desktop size. On a change page it taps every signal and
-// diagram label; on the map it opens every address, searches, reloads, goes back and measures the diagrams.
+// Opens a built page in headless Chromium at phone and desktop size, and the map at a wide size too. On a change page
+// it taps every signal and diagram label; on the map it opens every address, searches, reloads, goes back, measures the
+// diagrams and, where the map has groups, walks the groups view.
 // Usage: node page-check.mjs <docs/domain/map.html or docs/domain/changes/<to>-<area>.html>
 // Needs Playwright with Chromium (npx playwright install chromium). Without it, say the page was not seen.
 import { createRequire } from "node:module";
@@ -84,9 +85,82 @@ async function checkMap(page, name) {
   if (!(await search("zzzz")).includes("Nothing here names it")) problem("a search that finds nothing does not say so");
   await page.fill("#q", "");
 
+  // The groups view, where the map has groups and the pane has room: a tile for every region, a tap puts a region in
+  // the middle with what it meets around it, none of those tiles overlapping, and a tap on the middle opens the region.
+  const atlas = page.locator("#atlas:not([hidden])"), grouped = (await atlas.count()) > 0;
+  const hashStarts = (start) => page.evaluate((text) => location.hash.startsWith(text), start);
+  const openAt = async (address) => { await page.evaluate((to) => { location.hash = to; }, address); await settle(); };
+  if (grouped) {
+    const spots = atlas.locator(".spot"), ids = await page.evaluate(() => [...document.querySelectorAll(".region")].map((region) => region.style.gridArea.split("/")[0].trim()));
+    if ((await spots.count()) !== ids.length) problem("the groups view does not show every region");
+    const tight = () => spots.evaluateAll((nodes) => {
+      const seen = nodes.filter((node) => !node.classList.contains("gone")), boxes = seen.map((node) => node.getBoundingClientRect());
+      return {
+        cut: seen.filter((node) => node.scrollHeight > node.clientHeight + 1 || node.scrollWidth > node.clientWidth + 1).map((node) => node.textContent),
+        overlaps: boxes.filter((a, i) => boxes.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)).length,
+      };
+    });
+    const whole = await tight();
+    if (whole.cut.length > 0) problem(`text cut off in the groups view of: ${whole.cut.join(", ")}`);
+    if (whole.overlaps > 0) problem(`${whole.overlaps} tiles overlap in the groups view`);
+    for (const id of ids) {
+      await openAt(`#around/${id}`);
+      const around = await tight();
+      if (around.overlaps > 0) problem(`${around.overlaps} tiles overlap around ${id}`);
+      if (around.cut.length > 0) problem(`text cut off around ${id} in: ${around.cut.join(", ")}`);
+    }
+    await openAt("");
+    await spots.first().click();
+    await settle();
+    if (!(await hashStarts("#around/"))) problem("a tap on a region in the groups view does not put it in the middle");
+    await atlas.locator(".spot.mid").click();
+    await settle();
+    if (!(await hashStarts("#region/"))) problem("a tap on the region in the middle does not open it");
+    await page.goBack();
+    await settle();
+    await page.goBack();
+    await settle();
+    if ((await atlas.count()) === 0 || (await page.evaluate(() => location.hash.length > 1))) problem("the browser's Back does not return to the groups view");
+
+    // Zooming goes by steps, one to a gesture: in on a tile opens that region where its diagrams can be read, out of
+    // the region goes back to it among what it meets, and out of that to all the groups.
+    const pause = () => page.waitForTimeout(1100);
+    await spots.first().hover();
+    await page.mouse.wheel(0, -120);
+    await pause();
+    if (!(await hashStarts("#region/"))) problem("zooming in on a tile in the groups view does not open its region");
+    else if ((await page.locator("#map.far").count()) > 0) problem("a region opened by zooming in on its tile is left too small to read");
+    // An open region is drawn alone: the others are a tap away down the sides of the pane, not blocks beside it.
+    const drawn = await page.locator(".region").evaluateAll((regions) => regions.filter((region) => getComputedStyle(region).visibility !== "hidden").length);
+    if (drawn !== 1) problem(`an open region is drawn with ${drawn - 1} other regions beside it`);
+    // A tap on one of them opens that region in its place: it does not go back to what the first one meets.
+    const beside = page.locator("#atlas .spot:not(.gone)").first();
+    if ((await beside.count()) > 0) {
+      const from = await page.evaluate(() => location.hash);
+      await beside.click();
+      await page.waitForTimeout(900);
+      const to = await page.evaluate(() => location.hash);
+      if (!to.startsWith("#region/") || to === from) problem(`a tap on a region beside an open one went to ${to || "the whole map"}, not into that region`);
+      await page.goBack();
+      await page.waitForTimeout(900);
+    }
+    const sides = await tight();
+    if (sides.overlaps > 0) problem(`${sides.overlaps} of an open region's links overlap down the sides of the pane`);
+    for (let i = 0; i < 4 && !(await hashStarts("#around/")); i++) { await page.mouse.wheel(0, 400); await page.waitForTimeout(150); }
+    await pause();
+    if (!(await hashStarts("#around/"))) problem("zooming out of a region does not go back to it among what it meets");
+    await page.mouse.wheel(0, 400);
+    await pause();
+    if (await page.evaluate(() => location.hash.length > 1)) problem("zooming out of one region and what it meets does not go back to all the groups");
+    await openAt("");
+  }
+
   // Opening a region from the map gives an address that survives a reload, and the browser's Back leaves it.
+  // Where the groups view is the whole map, the blocks are under it: the region is opened by its address.
   const home = await heading();
-  const shown = await page.locator("button.over").first().click({ timeout: 5000 }).then(() => true, () => false);
+  const shown = grouped
+    ? await page.evaluate(() => { location.hash = `#region/${document.querySelector(".region").style.gridArea.split("/")[0].trim()}`; return true; })
+    : await page.locator("button.over").first().click({ timeout: 5000 }).then(() => true, () => false);
   if (!shown) { problem("after every address was opened, the whole map no longer shows its regions"); return; }
   await settle();
   const opened = await heading();
@@ -124,13 +198,14 @@ async function checkMap(page, name) {
 const browser = await chromium.launch();
 const problems = [];
 /** Opens the page at one size and checks it as a map or as a change page. */
-async function checkAt(name, viewport) {
+async function checkAt(name, viewport, { mapOnly = false } = {}) {
   const page = await (await browser.newContext({ viewport })).newPage();
   page.on("pageerror", (error) => problems.push(`${name}: script error: ${error.message}`));
   await page.goto(pathToFileURL(resolve(target)).href);
   if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)) problems.push(`${name}: the page scrolls sideways`);
 
   if (await page.$("#map")) { await checkMap(page, name); return; }
+  if (mapOnly) return;
   const signals = await page.$$("button.signal");
   for (const [i, signal] of signals.entries()) {
     const expects = Number(((await signal.$eval(".n", (n) => n.textContent).catch(() => "0")).match(/\d+/) ?? ["0"])[0]);
@@ -156,7 +231,8 @@ async function checkAt(name, viewport) {
   if (clipped > 0) problems.push(`${name}: ${clipped} diagrams have a state outside the view`);
   console.log(`${name}: ${signals.length} signals, ${labels.length} labels, ${groups.length} groups of undrawn moves`);
 }
-await Promise.all([checkAt("phone", { width: 390, height: 844 }), checkAt("desktop", { width: 1100, height: 900 })]);
+// Phone and desktop both give the map a narrow pane; the wide size gives it room for `gridWide` and the groups view.
+await Promise.all([checkAt("phone", { width: 390, height: 844 }), checkAt("desktop", { width: 1100, height: 900 }), checkAt("wide", { width: 1900, height: 1000 }, { mapOnly: true })]);
 await browser.close();
 for (const line of problems) console.log(`problem: ${line}`);
 console.log(`${problems.length} problems`);
